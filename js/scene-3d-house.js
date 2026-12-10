@@ -26,7 +26,20 @@ export class House3DExplorer {
     this.config = config;
     this.rooms = config.rooms3D || [];
     this.onOpenRealVideo = callbacks.onOpenRealVideo || (() => {});
+    this.onLoadProgress = callbacks.onLoadProgress || (() => {});
     this.tourAudio = callbacks.tourAudio || null;
+
+    this.MODEL_FALLBACK_BYTES = 38145132; // ~36.38 MB (casa_auriflama.glb)
+    this._modelBufferPromise = null;
+    this._readyResolvers = [];
+    this.loadProgress = {
+      pct: 0,
+      loadedMB: 0,
+      totalMB: 36.4,
+      stage: 'Preparando Maquete 3D...',
+      isReady: false,
+      error: null
+    };
 
     this.scene = null;
     this.camera = null;
@@ -70,6 +83,8 @@ export class House3DExplorer {
     this.loaderEl = document.getElementById('explorer-3d-loader');
     this.loaderBar = document.getElementById('loader-3d-progress');
     this.loaderPct = document.getElementById('loader-3d-percent');
+    this.loaderStageEl = document.getElementById('loader-3d-stage');
+    this.loaderMetaEl = document.getElementById('loader-3d-meta');
     this.titleEl = document.getElementById('explorer-room-title');
     this.dimsEl = document.getElementById('explorer-room-dims');
     this.subtitleEl = document.getElementById('explorer-room-subtitle');
@@ -90,6 +105,136 @@ export class House3DExplorer {
     this._onResizeBound = this._onResize.bind(this);
     this._onKeyDownBound = this._onKeyDown.bind(this);
     this._onWheelBound = this._onWheel.bind(this);
+  }
+
+  /**
+   * Pré-busca apenas os bytes do GLB via fetch/ReadableStream em segundo plano
+   * (zero impacto na GPU/FPS da abertura 360° e progresso garantido mesmo sem Content-Length!)
+   */
+  prefetchModelBytes() {
+    if (this._modelBufferPromise) return this._modelBufferPromise;
+
+    const url = `${this.config.media.model3D}?v=7.3`;
+    this._emitLoadProgress({
+      pct: Math.max(this.loadProgress.pct, 2),
+      loadedMB: 0,
+      totalMB: +(this.MODEL_FALLBACK_BYTES / (1024 * 1024)).toFixed(1),
+      stage: 'Baixando Maquete 3D...',
+      isReady: false,
+      error: null
+    });
+
+    this._modelBufferPromise = fetch(url)
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} ao baixar modelo 3D`);
+        }
+
+        const headerLen = Number(res.headers.get('content-length')) || 0;
+        const expectedTotal = headerLen > 100000 ? headerLen : this.MODEL_FALLBACK_BYTES;
+
+        if (!res.body || typeof res.body.getReader !== 'function') {
+          const buf = await res.arrayBuffer();
+          const mb = +(buf.byteLength / (1024 * 1024)).toFixed(1);
+          this._emitLoadProgress({
+            pct: 90,
+            loadedMB: mb,
+            totalMB: mb || 36.4,
+            stage: 'Montando ambientes e iluminação...',
+            isReady: false,
+            error: null
+          });
+          return buf;
+        }
+
+        const reader = res.body.getReader();
+        const chunks = [];
+        let bytesLoaded = 0;
+        let lastEmitTs = 0;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            chunks.push(value);
+            bytesLoaded += value.byteLength;
+
+            const now = performance.now();
+            if (now - lastEmitTs >= 65) {
+              lastEmitTs = now;
+              const effectiveTotal = Math.max(expectedTotal, bytesLoaded);
+              const pct = Math.min(90, Math.max(2, Math.round((bytesLoaded / effectiveTotal) * 90)));
+              this._emitLoadProgress({
+                pct,
+                loadedMB: +(bytesLoaded / (1024 * 1024)).toFixed(1),
+                totalMB: +(effectiveTotal / (1024 * 1024)).toFixed(1),
+                stage: 'Baixando Maquete 3D...',
+                isReady: false,
+                error: null
+              });
+            }
+          }
+        }
+
+        const merged = new Uint8Array(bytesLoaded);
+        let offset = 0;
+        for (const chunk of chunks) {
+          merged.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+
+        const finalMB = +(bytesLoaded / (1024 * 1024)).toFixed(1);
+        this._emitLoadProgress({
+          pct: 92,
+          loadedMB: finalMB,
+          totalMB: finalMB || 36.4,
+          stage: 'Montando ambientes e iluminação...',
+          isReady: false,
+          error: null
+        });
+
+        return merged.buffer;
+      })
+      .catch((err) => {
+        this._modelBufferPromise = null;
+        throw err;
+      });
+
+    return this._modelBufferPromise;
+  }
+
+  _emitLoadProgress(patch) {
+    this.loadProgress = { ...this.loadProgress, ...patch };
+    const { pct, loadedMB, totalMB, stage, isReady, error } = this.loadProgress;
+
+    if (this.loaderBar) this.loaderBar.style.width = `${pct}%`;
+    if (this.loaderPct) this.loaderPct.textContent = error ? 'Erro' : `${pct}%`;
+    if (this.loaderStageEl) this.loaderStageEl.textContent = error || stage;
+    if (this.loaderMetaEl) {
+      if (error) {
+        this.loaderMetaEl.textContent = 'Verifique sua conexão e recarregue a página';
+      } else if (isReady) {
+        this.loaderMetaEl.textContent = 'Maquete pronta para explorar';
+      } else if (pct >= 91) {
+        this.loaderMetaEl.textContent = 'Otimizando geometria e luzes 3D...';
+      } else if (loadedMB > 0) {
+        this.loaderMetaEl.textContent = `${loadedMB.toFixed(1).replace('.', ',')} de ${totalMB.toFixed(1).replace('.', ',')} MB carregados`;
+      } else {
+        this.loaderMetaEl.textContent = 'Conectando ao servidor...';
+      }
+    }
+
+    if (typeof this.onLoadProgress === 'function') {
+      this.onLoadProgress(this.loadProgress);
+    }
+  }
+
+  whenReady() {
+    if (this.isLoaded) return Promise.resolve();
+    this.preload();
+    return new Promise((resolve, reject) => {
+      this._readyResolvers.push({ resolve, reject });
+    });
   }
 
   preload() {
@@ -244,61 +389,106 @@ export class House3DExplorer {
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
     loader.setDRACOLoader(dracoLoader);
 
-    loader.load(
-      `${this.config.media.model3D}?v=7.3`,
-      (gltf) => {
-        this.houseModel = gltf.scene;
-        this.houseModel.traverse((child) => {
-          if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-            if (child.material) {
-              if (child.material.name && child.material.name.includes('Glass')) {
-                child.material.transparent = true;
-                child.material.depthWrite = false;
-                child.castShadow = false;
-              }
-              if (child.material.emissiveIntensity > 0 || (child.material.name && (child.material.name.includes('Lamp') || child.material.name.includes('LED')))) {
-                this.emissiveMeshes.push(child);
-              }
+    const onModelParsed = (gltf) => {
+      this.houseModel = gltf.scene;
+      this.houseModel.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+          if (child.material) {
+            if (child.material.name && child.material.name.includes('Glass')) {
+              child.material.transparent = true;
+              child.material.depthWrite = false;
+              child.castShadow = false;
+            }
+            if (child.material.emissiveIntensity > 0 || (child.material.name && (child.material.name.includes('Lamp') || child.material.name.includes('LED')))) {
+              this.emissiveMeshes.push(child);
             }
           }
+        }
+      });
+
+      this.roofGroup = this.houseModel.getObjectByName('Roof_Group');
+      this.furnitureGroup = this.houseModel.getObjectByName('Furniture_Group');
+      this.lightsGroup = this.houseModel.getObjectByName('Lights_Group');
+
+      this.scene.add(this.houseModel);
+      this.isLoaded = true;
+
+      this.setFurnished(this.isFurnished, true);
+      if (this._pendingCinematicStart) {
+        this._pendingCinematicStart = false;
+        this.startCinematicTour();
+      } else {
+        this.goToRoom('dollhouse', true);
+        this._syncTourPillUI();
+      }
+
+      this._emitLoadProgress({
+        pct: 100,
+        stage: 'Tudo pronto!',
+        isReady: true,
+        error: null
+      });
+
+      if (this.loaderEl) {
+        setTimeout(() => this.loaderEl.classList.remove('is-active'), 320);
+      }
+
+      const pending = this._readyResolvers.splice(0);
+      pending.forEach((p) => p.resolve());
+
+      dracoLoader.dispose();
+      console.log('%c[3D Explorer v3.6] Casa Auriflama carregada com sucesso!', 'color: #10b981; font-weight: bold;');
+    };
+
+    const onModelError = (err) => {
+      console.error('[3D Explorer] Falha ao carregar casa_auriflama.glb:', err);
+      this._emitLoadProgress({
+        stage: 'Erro ao carregar modelo 3D',
+        isReady: false,
+        error: 'Erro ao carregar modelo 3D'
+      });
+      const pending = this._readyResolvers.splice(0);
+      pending.forEach((p) => p.reject(err));
+      dracoLoader.dispose();
+    };
+
+    this.prefetchModelBytes()
+      .then((arrayBuffer) => {
+        this._emitLoadProgress({
+          pct: Math.max(this.loadProgress.pct, 93),
+          stage: 'Montando ambientes e iluminação...',
+          isReady: false,
+          error: null
         });
 
-        this.roofGroup = this.houseModel.getObjectByName('Roof_Group');
-        this.furnitureGroup = this.houseModel.getObjectByName('Furniture_Group');
-        this.lightsGroup = this.houseModel.getObjectByName('Lights_Group');
-
-        this.scene.add(this.houseModel);
-        this.isLoaded = true;
-
-        this.setFurnished(this.isFurnished, true);
-        if (this._pendingCinematicStart) {
-          this._pendingCinematicStart = false;
-          this.startCinematicTour();
-        } else {
-          this.goToRoom('dollhouse', true);
-          this._syncTourPillUI();
-        }
-
-        if (this.loaderEl) {
-          setTimeout(() => this.loaderEl.classList.remove('is-active'), 350);
-        }
-        dracoLoader.dispose();
-        console.log('%c[3D Explorer v3.5] Casa Auriflama carregada com sucesso!', 'color: #10b981; font-weight: bold;');
-      },
-      (xhr) => {
-        if (xhr.total > 0) {
-          const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
-          if (this.loaderBar) this.loaderBar.style.width = `${pct}%`;
-          if (this.loaderPct) this.loaderPct.textContent = `${pct}%`;
-        }
-      },
-      (err) => {
-        console.error('[3D Explorer] Falha ao carregar casa_auriflama.glb:', err);
-        if (this.loaderPct) this.loaderPct.textContent = 'Erro ao carregar modelo 3D';
-      }
-    );
+        // Deixa o navegador pintar o estado "93% • Montando ambientes..." antes do parse síncrono
+        requestAnimationFrame(() => {
+          loader.parse(arrayBuffer, '', onModelParsed, onModelError);
+        });
+      })
+      .catch(() => {
+        // Fallback direto via GLTFLoader.load caso fetch/stream não esteja disponível
+        loader.load(
+          `${this.config.media.model3D}?v=7.3`,
+          onModelParsed,
+          (xhr) => {
+            const total = xhr.total > 100000 ? xhr.total : this.MODEL_FALLBACK_BYTES;
+            const effectiveTotal = Math.max(total, xhr.loaded || 0);
+            const pct = Math.min(95, Math.max(2, Math.round(((xhr.loaded || 0) / effectiveTotal) * 95)));
+            this._emitLoadProgress({
+              pct,
+              loadedMB: +((xhr.loaded || 0) / (1024 * 1024)).toFixed(1),
+              totalMB: +(effectiveTotal / (1024 * 1024)).toFixed(1),
+              stage: 'Baixando Maquete 3D...',
+              isReady: false,
+              error: null
+            });
+          },
+          onModelError
+        );
+      });
   }
 
   _renderRoomRail() {

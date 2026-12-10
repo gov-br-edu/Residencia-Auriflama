@@ -524,13 +524,15 @@
 .explorer-3d-loader {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at center, #161a24 0%, #090b10 100%);
+  background: radial-gradient(circle at center, rgba(22, 26, 36, 0.92) 0%, rgba(9, 11, 16, 0.96) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   z-index: 40;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  padding: 24px;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -543,34 +545,72 @@
   pointer-events: auto;
 }
 
+.loader-3d-card {
+  width: min(360px, calc(100vw - 32px));
+  padding: 24px 24px 20px;
+  border-radius: 24px;
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  box-shadow: var(--lg-shadow-floating);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
 .loader-3d-title {
   font-family: var(--font-display);
-  font-size: 1.8rem;
-  letter-spacing: 0.14em;
+  font-size: 1.55rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #ffffff;
 }
 
+.loader-3d-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  font-size: 0.82rem;
+}
+
+.loader-3d-stage {
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 500;
+}
+
+.loader-3d-percent {
+  color: #ffffff;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .loader-3d-bar-track {
-  width: min(280px, 72vw);
-  height: 3px;
+  width: 100%;
+  height: 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   overflow: hidden;
 }
 
 .loader-3d-bar-fill {
   height: 100%;
   width: 0%;
-  background: #ffffff;
-  transition: width 0.2s ease;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.86) 0%, #ffffff 100%);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+  transition: width 0.22s ease-out;
 }
 
-.loader-3d-sub {
-  font-size: 0.76rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.68);
+.loader-3d-meta {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.66);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ============================================================================

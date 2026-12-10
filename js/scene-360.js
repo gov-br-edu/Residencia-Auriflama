@@ -19,10 +19,11 @@ export class Scene360 {
    * @param {Object} config Configurações de câmera e caminhos de mídia
    * @param {Function} onIntroComplete Callback executado ao concluir o movimento inicial
    */
-  constructor(containerElement, config, onIntroComplete) {
+  constructor(containerElement, config, onIntroComplete, onTextureReady) {
     this.container = containerElement;
     this.config = config;
     this.onIntroComplete = onIntroComplete;
+    this.onTextureReady = onTextureReady;
 
     const camCfg = config.camera360 || {};
     this.isMobile = window.innerWidth <= 768;
@@ -145,6 +146,10 @@ export class Scene360 {
       this.introStartTime = null;
       this._hidePreloader();
 
+      if (typeof this.onTextureReady === 'function') {
+        this.onTextureReady();
+      }
+
       if (!this.isIntroPlaying) {
         this._notifyIntroComplete();
       }
@@ -183,6 +188,10 @@ export class Scene360 {
       this.warmupFramesRemaining = 2;
       this.introStartTime = null;
       this._hidePreloader();
+
+      if (typeof this.onTextureReady === 'function') {
+        this.onTextureReady();
+      }
 
       if (!this.isIntroPlaying) {
         this._notifyIntroComplete();

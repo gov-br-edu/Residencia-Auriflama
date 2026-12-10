@@ -29,13 +29,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Folhas de Estilo Modulares -->
-  <link rel="stylesheet" href="css/variables.css?v=9.6">
-  <link rel="stylesheet" href="css/base.css?v=9.6">
-  <link rel="stylesheet" href="css/hero-360.css?v=9.6">
-  <link rel="stylesheet" href="css/explorer-3d.css?v=9.6">
-  <link rel="stylesheet" href="css/facade-hub.css?v=9.6">
-  <link rel="stylesheet" href="css/video-player.css?v=9.6">
-  <link rel="stylesheet" href="css/guided-tour.css?v=9.6">
+  <link rel="stylesheet" href="css/variables.css?v=9.7">
+  <link rel="stylesheet" href="css/base.css?v=9.7">
+  <link rel="stylesheet" href="css/hero-360.css?v=9.7">
+  <link rel="stylesheet" href="css/explorer-3d.css?v=9.7">
+  <link rel="stylesheet" href="css/facade-hub.css?v=9.7">
+  <link rel="stylesheet" href="css/video-player.css?v=9.7">
+  <link rel="stylesheet" href="css/guided-tour.css?v=9.7">
 
   <!-- Import Map Three.js ES Module + Addons (OrbitControls, GLTFLoader, DRACOLoader, RoomEnvironment) -->
   <script type="importmap">
@@ -157,6 +157,18 @@
               <polyline points="12 5 19 12 12 19"></polyline>
             </svg>
           </button>
+        </div>
+
+        <!-- Progresso Liquid Glass exibido quando a Maquete 3D ainda está baixando -->
+        <div class="hero-load-progress" id="hero-load-progress" aria-live="polite">
+          <div class="hero-load-row">
+            <span class="hero-load-stage" id="hero-load-stage">Carregando Maquete 3D...</span>
+            <strong class="hero-load-percent" id="hero-load-percent">0%</strong>
+          </div>
+          <div class="hero-load-track">
+            <div class="hero-load-fill" id="hero-load-bar"></div>
+          </div>
+          <span class="hero-load-meta" id="hero-load-meta">A visita começará automaticamente</span>
         </div>
       </div>
 
@@ -330,13 +342,19 @@
         </svg>
       </button>
 
-      <!-- Preloader Cinematográfico do Modelo 3D GLB -->
-      <div class="explorer-3d-loader" id="explorer-3d-loader">
-        <span class="loader-3d-title">Residência Auriflama</span>
-        <div class="loader-3d-bar-track">
-          <div class="loader-3d-bar-fill" id="loader-3d-progress"></div>
+      <!-- Preloader Cinematográfico do Modelo 3D GLB (Liquid Glass) -->
+      <div class="explorer-3d-loader" id="explorer-3d-loader" role="status" aria-live="polite">
+        <div class="loader-3d-card">
+          <span class="loader-3d-title">Residência Auriflama</span>
+          <div class="loader-3d-row">
+            <span class="loader-3d-stage" id="loader-3d-stage">Baixando Maquete 3D...</span>
+            <strong class="loader-3d-percent" id="loader-3d-percent">0%</strong>
+          </div>
+          <div class="loader-3d-bar-track">
+            <div class="loader-3d-bar-fill" id="loader-3d-progress"></div>
+          </div>
+          <span class="loader-3d-meta" id="loader-3d-meta">Preparando ambientes em alta definição</span>
         </div>
-        <span class="loader-3d-sub">Montando Maquete 3D Interativa • <strong id="loader-3d-percent">0%</strong></span>
       </div>
     </section>
 
@@ -501,6 +519,6 @@
   </main>
 
   <!-- Script Principal Inicializador (ES Module) -->
-  <script type="module" src="js/main.js?v=9.6"></script>
+  <script type="module" src="js/main.js?v=9.7"></script>
 </body>
 </html>

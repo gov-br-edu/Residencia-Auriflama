@@ -8,14 +8,14 @@
  * ============================================================================
  */
 
-import { APP_CONFIG } from './config.js?v=9.6';
-import { StateMachine, STATES } from './state-machine.js?v=9.6';
-import { Scene360 } from './scene-360.js?v=9.6';
-import { House3DExplorer } from './scene-3d-house.js?v=9.6';
-import { HotspotsManager } from './hotspots.js?v=9.6';
-import { VideoPlayerManager } from './video-manager.js?v=9.6';
-import { TourAudioEngine } from './tour-audio.js?v=9.6';
-import { generateFacadeFallbackDataUrl } from './media-fallback.js?v=9.6';
+import { APP_CONFIG } from './config.js?v=9.7';
+import { StateMachine, STATES } from './state-machine.js?v=9.7';
+import { Scene360 } from './scene-360.js?v=9.7';
+import { House3DExplorer } from './scene-3d-house.js?v=9.7';
+import { HotspotsManager } from './hotspots.js?v=9.7';
+import { VideoPlayerManager } from './video-manager.js?v=9.7';
+import { TourAudioEngine } from './tour-audio.js?v=9.7';
+import { generateFacadeFallbackDataUrl } from './media-fallback.js?v=9.7';
 
 class RealEstateSPA {
   constructor() {
@@ -27,6 +27,7 @@ class RealEstateSPA {
     this.tourAudio = null;
 
     this.isDivingTo3D = false;
+    this.waitingFor3DBeforeDive = false;
     this.visitedSteps = new Set(['aerial']);
   }
 
@@ -61,13 +62,22 @@ class RealEstateSPA {
         if (heroCard && !this.isDivingTo3D) {
           heroCard.classList.add('is-visible');
         }
-        // Pré-carrega o modelo 3D silenciosamente SOMENTE após a animação inicial pousar,
+        // Inicializa o renderer 3D + parse SOMENTE após a animação inicial pousar,
         // garantindo 60fps liso sem engasgos na abertura do site!
         setTimeout(() => {
           if (this.house3D) {
             this.house3D.preload();
           }
         }, 450);
+      },
+      () => {
+        // Assim que a foto 360° sobe na GPU, já inicia apenas o download de rede do GLB
+        // em segundo plano (sem travar a GPU), economizando vários segundos na espera!
+        setTimeout(() => {
+          if (this.house3D) {
+            this.house3D.prefetchModelBytes().catch(() => {});
+          }
+        }, 350);
       }
     );
 
@@ -78,10 +88,39 @@ class RealEstateSPA {
     const canvas3D = document.getElementById('explorer-3d-canvas');
     this.house3D = new House3DExplorer(canvas3D, APP_CONFIG, {
       tourAudio: this.tourAudio,
+      onLoadProgress: (progress) => {
+        this._updateHeroLoadProgressUI(progress);
+      },
       onOpenRealVideo: (videoId) => {
         this.fsm.goTo(STATES.VIDEO, { videoId });
       }
     });
+  }
+
+  _updateHeroLoadProgressUI(progress) {
+    const barEl = document.getElementById('hero-load-bar');
+    const pctEl = document.getElementById('hero-load-percent');
+    const stageEl = document.getElementById('hero-load-stage');
+    const metaEl = document.getElementById('hero-load-meta');
+
+    if (barEl) barEl.style.width = `${progress.pct}%`;
+    if (pctEl) pctEl.textContent = progress.error ? 'Erro' : `${progress.pct}%`;
+    if (stageEl) stageEl.textContent = progress.error || progress.stage;
+    if (metaEl) {
+      if (progress.error) {
+        metaEl.textContent = 'Toque para tentar novamente ou recarregue a página';
+      } else if (progress.isReady) {
+        metaEl.textContent = 'Iniciando mergulho na maquete 3D...';
+      } else if (progress.pct >= 91) {
+        metaEl.textContent = 'Finalizando iluminação e móveis • Quase lá!';
+      } else if (progress.loadedMB > 0) {
+        const loadedStr = progress.loadedMB.toFixed(1).replace('.', ',');
+        const totalStr = progress.totalMB.toFixed(1).replace('.', ',');
+        metaEl.textContent = `${loadedStr} de ${totalStr} MB • A visita começará automaticamente`;
+      } else {
+        metaEl.textContent = 'A visita começará automaticamente';
+      }
+    }
   }
 
   _initFacade() {
@@ -138,13 +177,22 @@ class RealEstateSPA {
   goToStep(stepKey, options = {}) {
     const heroCard = document.getElementById('guided-hero-card');
 
+    if (stepKey !== 'aerial') {
+      this.waitingFor3DBeforeDive = false;
+      if (heroCard) heroCard.classList.remove('is-loading-3d');
+    }
+
     if (stepKey === 'aerial') {
       this.isDivingTo3D = false;
+      this.waitingFor3DBeforeDive = false;
       if (this.scene360) this.scene360.resetAerialView();
       if (this.fsm.getCurrentState() !== STATES.HERO) {
         this.fsm.goTo(STATES.HERO);
       }
-      if (heroCard) heroCard.classList.add('is-visible');
+      if (heroCard) {
+        heroCard.classList.remove('is-loading-3d');
+        heroCard.classList.add('is-visible');
+      }
       this._syncGuidedUI('aerial');
       return;
     }
@@ -169,22 +217,63 @@ class RealEstateSPA {
   }
 
   /**
-   * Sequência "Começar Visita": centraliza o 360° na casa abaixo, dá zoom suave
-   * e funde no mesmo ângulo com a Maquete 3D iniciando o tour automático!
+   * Sequência "Começar Visita": se o modelo 3D ainda estiver baixando, exibe
+   * barra de progresso Liquid Glass em tempo real sobre a vista 360° e dispara
+   * automaticamente o mergulho cinematográfico assim que o modelo ficar pronto!
    */
   startGuidedVisitFromAerial() {
-    if (this.isDivingTo3D) return;
-    this.isDivingTo3D = true;
+    if (this.isDivingTo3D || this.waitingFor3DBeforeDive) return;
 
-    // Libera áudio no gesto direto do usuário (iOS/Android) e dispara whoosh cinematográfico
+    // Libera áudio imediatamente no gesto do usuário (exigido no iOS/Android Safari)
     if (this.tourAudio) {
       this.tourAudio.unlock();
       this.tourAudio.preloadClip('01_abertura_planta');
+    }
+
+    const heroCard = document.getElementById('guided-hero-card');
+
+    if (this.house3D && !this.house3D.isLoaded) {
+      this.waitingFor3DBeforeDive = true;
+      if (heroCard) {
+        heroCard.classList.add('is-visible', 'is-loading-3d');
+      }
+      this._updateHeroLoadProgressUI(this.house3D.loadProgress);
+
+      this.house3D.whenReady()
+        .then(() => {
+          if (!this.waitingFor3DBeforeDive) return;
+          this.waitingFor3DBeforeDive = false;
+          // Mostra brevemente 100% ("Tudo pronto!") antes de mergulhar na maquete 3D
+          setTimeout(() => {
+            if (this.fsm.getCurrentState() !== STATES.HERO) return;
+            if (heroCard) heroCard.classList.remove('is-loading-3d');
+            this._executeAerialDiveTo3D();
+          }, 220);
+        })
+        .catch(() => {
+          this.waitingFor3DBeforeDive = false;
+          if (heroCard) {
+            setTimeout(() => heroCard.classList.remove('is-loading-3d'), 2200);
+          }
+        });
+      return;
+    }
+
+    this._executeAerialDiveTo3D();
+  }
+
+  _executeAerialDiveTo3D() {
+    if (this.isDivingTo3D) return;
+    this.isDivingTo3D = true;
+
+    if (this.tourAudio) {
       this.tourAudio.playDiveWhoosh();
     }
 
     const heroCard = document.getElementById('guided-hero-card');
-    if (heroCard) heroCard.classList.remove('is-visible');
+    if (heroCard) {
+      heroCard.classList.remove('is-loading-3d', 'is-visible');
+    }
 
     if (this.house3D) {
       this.house3D.preload();
