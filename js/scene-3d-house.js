@@ -32,6 +32,8 @@ export class House3DExplorer {
     this.MODEL_FALLBACK_BYTES = 38145132; // ~36.38 MB (casa_auriflama.glb)
     this._modelBufferPromise = null;
     this._readyResolvers = [];
+    this._deferHeavyWork = false;
+    this._deferredQueue = [];
     this.loadProgress = {
       pct: 0,
       loadedMB: 0,
@@ -163,7 +165,7 @@ export class House3DExplorer {
             if (now - lastEmitTs >= 65) {
               lastEmitTs = now;
               const effectiveTotal = Math.max(expectedTotal, bytesLoaded);
-              const pct = Math.min(90, Math.max(2, Math.round((bytesLoaded / effectiveTotal) * 90)));
+              const pct = Math.min(86, Math.max(2, Math.round((bytesLoaded / effectiveTotal) * 86)));
               this._emitLoadProgress({
                 pct,
                 loadedMB: +(bytesLoaded / (1024 * 1024)).toFixed(1),
@@ -185,10 +187,10 @@ export class House3DExplorer {
 
         const finalMB = +(bytesLoaded / (1024 * 1024)).toFixed(1);
         this._emitLoadProgress({
-          pct: 92,
+          pct: 88,
           loadedMB: finalMB,
           totalMB: finalMB || 36.4,
-          stage: 'Montando ambientes e iluminação...',
+          stage: 'Montando modelo 3D...',
           isReady: false,
           error: null
         });
@@ -215,8 +217,10 @@ export class House3DExplorer {
         this.loaderMetaEl.textContent = 'Verifique sua conexão e recarregue a página';
       } else if (isReady) {
         this.loaderMetaEl.textContent = 'Maquete pronta para explorar';
-      } else if (pct >= 91) {
-        this.loaderMetaEl.textContent = 'Otimizando geometria e luzes 3D...';
+      } else if (pct >= 94) {
+        this.loaderMetaEl.textContent = 'Compilando luzes e texturas na GPU...';
+      } else if (pct >= 88) {
+        this.loaderMetaEl.textContent = 'Montando geometria e móveis 3D...';
       } else if (loadedMB > 0) {
         this.loaderMetaEl.textContent = `${loadedMB.toFixed(1).replace('.', ',')} de ${totalMB.toFixed(1).replace('.', ',')} MB carregados`;
       } else {
@@ -226,6 +230,26 @@ export class House3DExplorer {
 
     if (typeof this.onLoadProgress === 'function') {
       this.onLoadProgress(this.loadProgress);
+    }
+  }
+
+  /**
+   * Pausa temporariamente etapas pesadas de CPU/GPU (parse/compile) durante
+   * o mergulho 360° para manter 60 FPS lisos, mantendo o download de rede ativo.
+   */
+  setDeferHeavyWork(defer) {
+    this._deferHeavyWork = Boolean(defer);
+    if (!this._deferHeavyWork && this._deferredQueue.length > 0) {
+      const queue = this._deferredQueue.splice(0);
+      queue.forEach((fn) => fn());
+    }
+  }
+
+  _runWhenNotDeferred(fn) {
+    if (this._deferHeavyWork) {
+      this._deferredQueue.push(fn);
+    } else {
+      fn();
     }
   }
 
@@ -413,33 +437,59 @@ export class House3DExplorer {
       this.lightsGroup = this.houseModel.getObjectByName('Lights_Group');
 
       this.scene.add(this.houseModel);
-      this.isLoaded = true;
-
       this.setFurnished(this.isFurnished, true);
-      if (this._pendingCinematicStart) {
-        this._pendingCinematicStart = false;
-        this.startCinematicTour();
-      } else {
-        this.goToRoom('dollhouse', true);
-        this._syncTourPillUI();
-      }
 
+      // Aquece shaders + texturas na GPU ANTES de declarar pronto (elimina o congelamento no último frame!)
       this._emitLoadProgress({
-        pct: 100,
-        stage: 'Tudo pronto!',
-        isReady: true,
+        pct: 95,
+        stage: 'Preparando gráficos 3D...',
+        isReady: false,
         error: null
       });
 
-      if (this.loaderEl) {
-        setTimeout(() => this.loaderEl.classList.remove('is-active'), 320);
-      }
+      this._runWhenNotDeferred(() => {
+        // Garante que o navegador pinte "95% • Preparando gráficos 3D..." antes da compilação WebGL
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            try {
+              if (this.roofGroup) this.roofGroup.visible = true;
+              if (this.furnitureGroup) this.furnitureGroup.visible = true;
+              this.renderer.compile(this.scene, this.camera);
 
-      const pending = this._readyResolvers.splice(0);
-      pending.forEach((p) => p.resolve());
+              // Posiciona na planta aberta inicial e renderiza 1 frame de aquecimento fora da tela
+              this.goToRoom('dollhouse', true);
+              this.renderer.render(this.scene, this.camera);
+            } catch (compileErr) {
+              console.warn('[3D Explorer] Aviso no aquecimento GPU:', compileErr);
+            }
 
-      dracoLoader.dispose();
-      console.log('%c[3D Explorer v3.6] Casa Auriflama carregada com sucesso!', 'color: #10b981; font-weight: bold;');
+            this.isLoaded = true;
+            if (this._pendingCinematicStart) {
+              this._pendingCinematicStart = false;
+              this.startCinematicTour();
+            } else {
+              this._syncTourPillUI();
+            }
+
+            this._emitLoadProgress({
+              pct: 100,
+              stage: 'Maquete 3D pronta!',
+              isReady: true,
+              error: null
+            });
+
+            if (this.loaderEl) {
+              setTimeout(() => this.loaderEl.classList.remove('is-active'), 280);
+            }
+
+            const pending = this._readyResolvers.splice(0);
+            pending.forEach((p) => p.resolve());
+
+            dracoLoader.dispose();
+            console.log('%c[3D Explorer v3.7] Casa Auriflama carregada e aquecida na GPU!', 'color: #10b981; font-weight: bold;');
+          }, 45);
+        });
+      });
     };
 
     const onModelError = (err) => {
@@ -457,15 +507,17 @@ export class House3DExplorer {
     this.prefetchModelBytes()
       .then((arrayBuffer) => {
         this._emitLoadProgress({
-          pct: Math.max(this.loadProgress.pct, 93),
-          stage: 'Montando ambientes e iluminação...',
+          pct: Math.max(this.loadProgress.pct, 90),
+          stage: 'Montando modelo 3D...',
           isReady: false,
           error: null
         });
 
-        // Deixa o navegador pintar o estado "93% • Montando ambientes..." antes do parse síncrono
-        requestAnimationFrame(() => {
-          loader.parse(arrayBuffer, '', onModelParsed, onModelError);
+        this._runWhenNotDeferred(() => {
+          // Deixa o navegador pintar o estado "90% • Montando modelo 3D..." antes do parse
+          requestAnimationFrame(() => {
+            loader.parse(arrayBuffer, '', onModelParsed, onModelError);
+          });
         });
       })
       .catch(() => {

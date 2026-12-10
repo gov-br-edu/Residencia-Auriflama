@@ -39,13 +39,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Folhas de Estilo Modulares -->
-  <link rel="stylesheet" href="css/variables.css?v=9.7">
-  <link rel="stylesheet" href="css/base.css?v=9.7">
-  <link rel="stylesheet" href="css/hero-360.css?v=9.7">
-  <link rel="stylesheet" href="css/explorer-3d.css?v=9.7">
-  <link rel="stylesheet" href="css/facade-hub.css?v=9.7">
-  <link rel="stylesheet" href="css/video-player.css?v=9.7">
-  <link rel="stylesheet" href="css/guided-tour.css?v=9.7">
+  <link rel="stylesheet" href="css/variables.css?v=9.8">
+  <link rel="stylesheet" href="css/base.css?v=9.8">
+  <link rel="stylesheet" href="css/hero-360.css?v=9.8">
+  <link rel="stylesheet" href="css/explorer-3d.css?v=9.8">
+  <link rel="stylesheet" href="css/facade-hub.css?v=9.8">
+  <link rel="stylesheet" href="css/video-player.css?v=9.8">
+  <link rel="stylesheet" href="css/guided-tour.css?v=9.8">
 
   <!-- Import Map Three.js ES Module + Addons (OrbitControls, GLTFLoader, DRACOLoader, RoomEnvironment) -->
   <script type="importmap">
@@ -179,6 +179,20 @@
             <div class="hero-load-fill" id="hero-load-bar"></div>
           </div>
           <span class="hero-load-meta" id="hero-load-meta">A visita começará automaticamente</span>
+        </div>
+      </div>
+
+      <!-- Overlay Liquid Glass de Progresso Real entre o Mergulho 360° e a Maquete 3D -->
+      <div class="dive-3d-progress-overlay" id="dive-3d-progress-overlay" role="status" aria-live="polite">
+        <div class="dive-3d-progress-card">
+          <div class="hero-load-row">
+            <span class="hero-load-stage" id="dive-load-stage">Carregando Maquete 3D...</span>
+            <strong class="hero-load-percent" id="dive-load-percent">0%</strong>
+          </div>
+          <div class="hero-load-track">
+            <div class="hero-load-fill" id="dive-load-bar"></div>
+          </div>
+          <span class="hero-load-meta" id="dive-load-meta">Preparando entrada na Maquete 3D...</span>
         </div>
       </div>
 
@@ -529,6 +543,6 @@
   </main>
 
   <!-- Script Principal Inicializador (ES Module) -->
-  <script type="module" src="js/main.js?v=9.7"></script>
+  <script type="module" src="js/main.js?v=9.8"></script>
 </body>
 </html>

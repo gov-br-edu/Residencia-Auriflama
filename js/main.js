@@ -8,14 +8,14 @@
  * ============================================================================
  */
 
-import { APP_CONFIG } from './config.js?v=9.7';
-import { StateMachine, STATES } from './state-machine.js?v=9.7';
-import { Scene360 } from './scene-360.js?v=9.7';
-import { House3DExplorer } from './scene-3d-house.js?v=9.7';
-import { HotspotsManager } from './hotspots.js?v=9.7';
-import { VideoPlayerManager } from './video-manager.js?v=9.7';
-import { TourAudioEngine } from './tour-audio.js?v=9.7';
-import { generateFacadeFallbackDataUrl } from './media-fallback.js?v=9.7';
+import { APP_CONFIG } from './config.js?v=9.8';
+import { StateMachine, STATES } from './state-machine.js?v=9.8';
+import { Scene360 } from './scene-360.js?v=9.8';
+import { House3DExplorer } from './scene-3d-house.js?v=9.8';
+import { HotspotsManager } from './hotspots.js?v=9.8';
+import { VideoPlayerManager } from './video-manager.js?v=9.8';
+import { TourAudioEngine } from './tour-audio.js?v=9.8';
+import { generateFacadeFallbackDataUrl } from './media-fallback.js?v=9.8';
 
 class RealEstateSPA {
   constructor() {
@@ -98,29 +98,38 @@ class RealEstateSPA {
   }
 
   _updateHeroLoadProgressUI(progress) {
-    const barEl = document.getElementById('hero-load-bar');
-    const pctEl = document.getElementById('hero-load-percent');
-    const stageEl = document.getElementById('hero-load-stage');
-    const metaEl = document.getElementById('hero-load-meta');
+    const pctText = progress.error ? 'Erro' : `${progress.pct}%`;
+    const stageText = progress.error || progress.stage;
+    let metaText = 'A visita começará automaticamente';
 
-    if (barEl) barEl.style.width = `${progress.pct}%`;
-    if (pctEl) pctEl.textContent = progress.error ? 'Erro' : `${progress.pct}%`;
-    if (stageEl) stageEl.textContent = progress.error || progress.stage;
-    if (metaEl) {
-      if (progress.error) {
-        metaEl.textContent = 'Toque para tentar novamente ou recarregue a página';
-      } else if (progress.isReady) {
-        metaEl.textContent = 'Iniciando mergulho na maquete 3D...';
-      } else if (progress.pct >= 91) {
-        metaEl.textContent = 'Finalizando iluminação e móveis • Quase lá!';
-      } else if (progress.loadedMB > 0) {
-        const loadedStr = progress.loadedMB.toFixed(1).replace('.', ',');
-        const totalStr = progress.totalMB.toFixed(1).replace('.', ',');
-        metaEl.textContent = `${loadedStr} de ${totalStr} MB • A visita começará automaticamente`;
-      } else {
-        metaEl.textContent = 'A visita começará automaticamente';
-      }
+    if (progress.error) {
+      metaText = 'Verifique sua conexão e recarregue a página';
+    } else if (progress.isReady) {
+      metaText = 'Abrindo Maquete 3D...';
+    } else if (progress.pct >= 94) {
+      metaText = 'Preparando iluminação e texturas • Quase lá!';
+    } else if (progress.pct >= 88) {
+      metaText = 'Montando ambientes e móveis 3D...';
+    } else if (progress.loadedMB > 0) {
+      const loadedStr = progress.loadedMB.toFixed(1).replace('.', ',');
+      const totalStr = progress.totalMB.toFixed(1).replace('.', ',');
+      metaText = `${loadedStr} de ${totalStr} MB • A visita começará automaticamente`;
     }
+
+    // Atualiza tanto o card inicial quanto o overlay Liquid Glass no fim do mergulho 360°
+    [
+      ['hero-load-bar', 'hero-load-percent', 'hero-load-stage', 'hero-load-meta'],
+      ['dive-load-bar', 'dive-load-percent', 'dive-load-stage', 'dive-load-meta']
+    ].forEach(([barId, pctId, stageId, metaId]) => {
+      const barEl = document.getElementById(barId);
+      const pctEl = document.getElementById(pctId);
+      const stageEl = document.getElementById(stageId);
+      const metaEl = document.getElementById(metaId);
+      if (barEl) barEl.style.width = `${progress.pct}%`;
+      if (pctEl) pctEl.textContent = pctText;
+      if (stageEl) stageEl.textContent = stageText;
+      if (metaEl) metaEl.textContent = metaText;
+    });
   }
 
   _initFacade() {
@@ -176,15 +185,20 @@ class RealEstateSPA {
    */
   goToStep(stepKey, options = {}) {
     const heroCard = document.getElementById('guided-hero-card');
+    const diveOverlay = document.getElementById('dive-3d-progress-overlay');
 
     if (stepKey !== 'aerial') {
       this.waitingFor3DBeforeDive = false;
       if (heroCard) heroCard.classList.remove('is-loading-3d');
+      if (diveOverlay) diveOverlay.classList.remove('is-visible');
+      if (this.house3D) this.house3D.setDeferHeavyWork(false);
     }
 
     if (stepKey === 'aerial') {
       this.isDivingTo3D = false;
       this.waitingFor3DBeforeDive = false;
+      if (diveOverlay) diveOverlay.classList.remove('is-visible');
+      if (this.house3D) this.house3D.setDeferHeavyWork(false);
       if (this.scene360) this.scene360.resetAerialView();
       if (this.fsm.getCurrentState() !== STATES.HERO) {
         this.fsm.goTo(STATES.HERO);
@@ -217,83 +231,110 @@ class RealEstateSPA {
   }
 
   /**
-   * Sequência "Começar Visita": se o modelo 3D ainda estiver baixando, exibe
-   * barra de progresso Liquid Glass em tempo real sobre a vista 360° e dispara
-   * automaticamente o mergulho cinematográfico assim que o modelo ficar pronto!
+   * Sequência "Começar Visita":
+   * 1. Mergulha suavemente sobre a casa a 60 FPS (sem travar no meio do zoom)
+   * 2. Se a Maquete 3D já estiver 100% carregada e aquecida na GPU -> mescla na hora (0ms freeze!)
+   * 3. Se ainda estiver baixando, montando ou compilando shaders GPU -> exibe a barra
+   *    Liquid Glass de progresso real sobre o último frame do mergulho até atingir 100%
+   *    e então entra direto na Maquete 3D!
    */
   startGuidedVisitFromAerial() {
     if (this.isDivingTo3D || this.waitingFor3DBeforeDive) return;
+    this.isDivingTo3D = true;
 
     // Libera áudio imediatamente no gesto do usuário (exigido no iOS/Android Safari)
     if (this.tourAudio) {
       this.tourAudio.unlock();
       this.tourAudio.preloadClip('01_abertura_planta');
-    }
-
-    const heroCard = document.getElementById('guided-hero-card');
-
-    if (this.house3D && !this.house3D.isLoaded) {
-      this.waitingFor3DBeforeDive = true;
-      if (heroCard) {
-        heroCard.classList.add('is-visible', 'is-loading-3d');
-      }
-      this._updateHeroLoadProgressUI(this.house3D.loadProgress);
-
-      this.house3D.whenReady()
-        .then(() => {
-          if (!this.waitingFor3DBeforeDive) return;
-          this.waitingFor3DBeforeDive = false;
-          // Mostra brevemente 100% ("Tudo pronto!") antes de mergulhar na maquete 3D
-          setTimeout(() => {
-            if (this.fsm.getCurrentState() !== STATES.HERO) return;
-            if (heroCard) heroCard.classList.remove('is-loading-3d');
-            this._executeAerialDiveTo3D();
-          }, 220);
-        })
-        .catch(() => {
-          this.waitingFor3DBeforeDive = false;
-          if (heroCard) {
-            setTimeout(() => heroCard.classList.remove('is-loading-3d'), 2200);
-          }
-        });
-      return;
-    }
-
-    this._executeAerialDiveTo3D();
-  }
-
-  _executeAerialDiveTo3D() {
-    if (this.isDivingTo3D) return;
-    this.isDivingTo3D = true;
-
-    if (this.tourAudio) {
       this.tourAudio.playDiveWhoosh();
     }
 
     const heroCard = document.getElementById('guided-hero-card');
+    const diveOverlay = document.getElementById('dive-3d-progress-overlay');
     if (heroCard) {
       heroCard.classList.remove('is-loading-3d', 'is-visible');
     }
 
-    if (this.house3D) {
-      this.house3D.preload();
+    // Mantém o mergulho 360° liso a 60fps adiando parse/compile pesados pelos 1.75s do zoom
+    // (o download de rede via fetch continua correndo em paralelo em segundo plano!)
+    if (this.house3D && !this.house3D.isLoaded) {
+      this.house3D.setDeferHeavyWork(true);
+      this.house3D.prefetchModelBytes().catch(() => {});
     }
+
+    let handoffDone = false;
 
     if (this.scene360) {
       this.scene360.diveIntoHouse(
         () => {
-          this.goToStep('3d', { autoTour: true });
+          // Aos 86% do mergulho: se o 3D já está 100% pronto e aquecido na GPU, faz o crossfade na hora!
+          if (!this.house3D || this.house3D.isLoaded) {
+            handoffDone = true;
+            this.goToStep('3d', { autoTour: true });
+          } else if (diveOverlay) {
+            // Ainda está carregando/compilando -> exibe progresso real Liquid Glass sobre o frame aéreo!
+            this._updateHeroLoadProgressUI(this.house3D.loadProgress);
+            diveOverlay.classList.add('is-visible');
+          }
         },
         () => {
           this.isDivingTo3D = false;
-          // Pausa o loop 360° apenas após concluir suavemente o encaixe do 5º print no 6º print
-          if (this.fsm.getCurrentState() !== STATES.HERO && this.scene360) {
+
+          if (handoffDone) {
+            if (this.fsm.getCurrentState() !== STATES.HERO && this.scene360) {
+              this.scene360.pause();
+            }
+            return;
+          }
+
+          // Pausa o loop 360° no último frame exato do mergulho para liberar 100% da GPU para o 3D
+          if (this.scene360) {
             this.scene360.pause();
           }
+
+          if (!this.house3D || this.house3D.isLoaded) {
+            if (diveOverlay) diveOverlay.classList.remove('is-visible');
+            this.goToStep('3d', { autoTour: true });
+            return;
+          }
+
+          // Garante o overlay visível, libera parse/compile GPU e entra assim que bater 100%!
+          this.waitingFor3DBeforeDive = true;
+          this._updateHeroLoadProgressUI(this.house3D.loadProgress);
+          if (diveOverlay) diveOverlay.classList.add('is-visible');
+
+          // Aguarda 2 frames para o card Liquid Glass pintar com certeza antes do parse/compile
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (!this.waitingFor3DBeforeDive) return;
+              this.house3D.setDeferHeavyWork(false);
+              this.house3D.whenReady()
+                .then(() => {
+                  if (!this.waitingFor3DBeforeDive) return;
+                  this.waitingFor3DBeforeDive = false;
+                  setTimeout(() => {
+                    if (diveOverlay) diveOverlay.classList.remove('is-visible');
+                    if (this.fsm.getCurrentState() === STATES.HERO) {
+                      this.goToStep('3d', { autoTour: true });
+                    }
+                  }, 180);
+                })
+                .catch(() => {
+                  this.waitingFor3DBeforeDive = false;
+                  setTimeout(() => {
+                    if (diveOverlay) diveOverlay.classList.remove('is-visible');
+                    if (heroCard && this.fsm.getCurrentState() === STATES.HERO) {
+                      heroCard.classList.add('is-visible');
+                    }
+                  }, 2400);
+                });
+            });
+          });
         }
       );
     } else {
       this.isDivingTo3D = false;
+      if (this.house3D) this.house3D.setDeferHeavyWork(false);
       this.goToStep('3d', { autoTour: true });
     }
   }
