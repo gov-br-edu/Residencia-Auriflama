@@ -8,14 +8,14 @@
  * ============================================================================
  */
 
-import { APP_CONFIG } from './config.js?v=9.8';
-import { StateMachine, STATES } from './state-machine.js?v=9.8';
-import { Scene360 } from './scene-360.js?v=9.8';
-import { House3DExplorer } from './scene-3d-house.js?v=9.8';
-import { HotspotsManager } from './hotspots.js?v=9.8';
-import { VideoPlayerManager } from './video-manager.js?v=9.8';
-import { TourAudioEngine } from './tour-audio.js?v=9.8';
-import { generateFacadeFallbackDataUrl } from './media-fallback.js?v=9.8';
+import { APP_CONFIG } from './config.js?v=9.9';
+import { StateMachine, STATES } from './state-machine.js?v=9.9';
+import { Scene360 } from './scene-360.js?v=9.9';
+import { House3DExplorer } from './scene-3d-house.js?v=9.9';
+import { HotspotsManager } from './hotspots.js?v=9.9';
+import { VideoPlayerManager } from './video-manager.js?v=9.9';
+import { TourAudioEngine } from './tour-audio.js?v=9.9';
+import { generateFacadeFallbackDataUrl } from './media-fallback.js?v=9.9';
 
 class RealEstateSPA {
   constructor() {
@@ -62,22 +62,18 @@ class RealEstateSPA {
         if (heroCard && !this.isDivingTo3D) {
           heroCard.classList.add('is-visible');
         }
-        // Inicializa o renderer 3D + parse SOMENTE após a animação inicial pousar,
-        // garantindo 60fps liso sem engasgos na abertura do site!
-        setTimeout(() => {
-          if (this.house3D) {
-            this.house3D.preload();
-          }
-        }, 450);
+        // IMPORTANTE: NÃO rodamos init()/parse()/compile() do 3D aqui na tela 360°,
+        // pois compilar 140 materiais PBR trava a thread principal bem na hora em que
+        // o usuário clica em "Começar Visita"! Mantemos apenas o download de rede em RAM!
       },
       () => {
-        // Assim que a foto 360° sobe na GPU, já inicia apenas o download de rede do GLB
-        // em segundo plano (sem travar a GPU), economizando vários segundos na espera!
+        // Assim que a foto 360° sobe na GPU, inicia APENAS o download de rede do GLB em RAM
+        // (100% assíncrono fora da thread principal -> 60fps lisos na tela 360°!)
         setTimeout(() => {
           if (this.house3D) {
             this.house3D.prefetchModelBytes().catch(() => {});
           }
-        }, 350);
+        }, 300);
       }
     );
 
@@ -107,9 +103,11 @@ class RealEstateSPA {
     } else if (progress.isReady) {
       metaText = 'Abrindo Maquete 3D...';
     } else if (progress.pct >= 94) {
-      metaText = 'Preparando iluminação e texturas • Quase lá!';
-    } else if (progress.pct >= 88) {
-      metaText = 'Montando ambientes e móveis 3D...';
+      metaText = 'Preparando luzes e reflexos 3D • Quase lá!';
+    } else if (progress.pct >= 78) {
+      metaText = 'Carregando texturas em alta definição...';
+    } else if (progress.pct >= 62) {
+      metaText = 'Montando estrutura e móveis 3D...';
     } else if (progress.loadedMB > 0) {
       const loadedStr = progress.loadedMB.toFixed(1).replace('.', ',');
       const totalStr = progress.totalMB.toFixed(1).replace('.', ',');
@@ -298,14 +296,14 @@ class RealEstateSPA {
             return;
           }
 
-          // Garante o overlay visível, libera parse/compile GPU e entra assim que bater 100%!
+          // Garante o overlay visível, aguarda o navegador pintar o card Liquid Glass com certeza
+          // e só então inicializa o motor 3D com progresso real passo a passo (0% -> 100%)!
           this.waitingFor3DBeforeDive = true;
           this._updateHeroLoadProgressUI(this.house3D.loadProgress);
           if (diveOverlay) diveOverlay.classList.add('is-visible');
 
-          // Aguarda 2 frames para o card Liquid Glass pintar com certeza antes do parse/compile
           requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
+            setTimeout(() => {
               if (!this.waitingFor3DBeforeDive) return;
               this.house3D.setDeferHeavyWork(false);
               this.house3D.whenReady()
@@ -328,7 +326,7 @@ class RealEstateSPA {
                     }
                   }, 2400);
                 });
-            });
+            }, 140);
           });
         }
       );

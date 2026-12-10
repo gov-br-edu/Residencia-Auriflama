@@ -139,10 +139,10 @@ export class House3DExplorer {
           const buf = await res.arrayBuffer();
           const mb = +(buf.byteLength / (1024 * 1024)).toFixed(1);
           this._emitLoadProgress({
-            pct: 90,
+            pct: 60,
             loadedMB: mb,
             totalMB: mb || 36.4,
-            stage: 'Montando ambientes e iluminação...',
+            stage: 'Download concluído • Preparando 3D...',
             isReady: false,
             error: null
           });
@@ -165,7 +165,7 @@ export class House3DExplorer {
             if (now - lastEmitTs >= 65) {
               lastEmitTs = now;
               const effectiveTotal = Math.max(expectedTotal, bytesLoaded);
-              const pct = Math.min(86, Math.max(2, Math.round((bytesLoaded / effectiveTotal) * 86)));
+              const pct = Math.min(60, Math.max(2, Math.round((bytesLoaded / effectiveTotal) * 60)));
               this._emitLoadProgress({
                 pct,
                 loadedMB: +(bytesLoaded / (1024 * 1024)).toFixed(1),
@@ -187,10 +187,10 @@ export class House3DExplorer {
 
         const finalMB = +(bytesLoaded / (1024 * 1024)).toFixed(1);
         this._emitLoadProgress({
-          pct: 88,
+          pct: 60,
           loadedMB: finalMB,
           totalMB: finalMB || 36.4,
-          stage: 'Montando modelo 3D...',
+          stage: 'Download concluído • Preparando 3D...',
           isReady: false,
           error: null
         });
@@ -218,9 +218,11 @@ export class House3DExplorer {
       } else if (isReady) {
         this.loaderMetaEl.textContent = 'Maquete pronta para explorar';
       } else if (pct >= 94) {
-        this.loaderMetaEl.textContent = 'Compilando luzes e texturas na GPU...';
-      } else if (pct >= 88) {
-        this.loaderMetaEl.textContent = 'Montando geometria e móveis 3D...';
+        this.loaderMetaEl.textContent = 'Compilando luzes e reflexos na GPU...';
+      } else if (pct >= 78) {
+        this.loaderMetaEl.textContent = 'Enviando texturas em alta definição...';
+      } else if (pct >= 62) {
+        this.loaderMetaEl.textContent = 'Montando estrutura e móveis 3D...';
       } else if (loadedMB > 0) {
         this.loaderMetaEl.textContent = `${loadedMB.toFixed(1).replace('.', ',')} de ${totalMB.toFixed(1).replace('.', ',')} MB carregados`;
       } else {
@@ -405,6 +407,67 @@ export class House3DExplorer {
     });
   }
 
+  /**
+   * Utilitário: cede controle ao navegador para pintar a barra de progresso sem engasgar
+   */
+  _nextPaint(delayMs = 0) {
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        if (delayMs > 0) {
+          setTimeout(resolve, delayMs);
+        } else {
+          requestAnimationFrame(resolve);
+        }
+      });
+    });
+  }
+
+  /**
+   * Envia todas as texturas únicas (198+) para a GPU em micro-lotes por frame,
+   * evitando travamento da tela e movendo a barra de progresso suavemente (78% -> 94%).
+   */
+  async _uploadTexturesInBatches(rootObj) {
+    const texSet = new Set();
+    const texKeys = [
+      'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap',
+      'emissiveMap', 'bumpMap', 'alphaMap', 'clearcoatMap', 'clearcoatRoughnessMap',
+      'specularColorMap', 'specularIntensityMap', 'transmissionMap'
+    ];
+    rootObj.traverse((child) => {
+      if (!child.isMesh || !child.material) return;
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      for (const mat of mats) {
+        for (const key of texKeys) {
+          if (mat[key] && mat[key].isTexture) {
+            texSet.add(mat[key]);
+          }
+        }
+      }
+    });
+
+    const textures = Array.from(texSet);
+    const total = textures.length;
+    if (total === 0 || typeof this.renderer.initTexture !== 'function') return;
+
+    const batchSize = window.innerWidth <= 768 ? 4 : 8;
+    for (let i = 0; i < total; i += batchSize) {
+      const end = Math.min(i + batchSize, total);
+      for (let j = i; j < end; j++) {
+        try {
+          this.renderer.initTexture(textures[j]);
+        } catch { /* ignora textura já vinculada */ }
+      }
+      const pct = 78 + Math.round((end / total) * 16); // 78% -> 94%
+      this._emitLoadProgress({
+        pct: Math.min(94, pct),
+        stage: 'Carregando texturas e materiais...',
+        isReady: false,
+        error: null
+      });
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+  }
+
   _loadHouseGLB() {
     if (this.loaderEl) this.loaderEl.classList.add('is-active');
 
@@ -413,83 +476,102 @@ export class House3DExplorer {
     dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
     loader.setDRACOLoader(dracoLoader);
 
-    const onModelParsed = (gltf) => {
-      this.houseModel = gltf.scene;
-      this.houseModel.traverse((child) => {
-        if (child.isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-          if (child.material) {
-            if (child.material.name && child.material.name.includes('Glass')) {
-              child.material.transparent = true;
-              child.material.depthWrite = false;
-              child.castShadow = false;
-            }
-            if (child.material.emissiveIntensity > 0 || (child.material.name && (child.material.name.includes('Lamp') || child.material.name.includes('LED')))) {
-              this.emissiveMeshes.push(child);
+    const onModelParsed = async (gltf) => {
+      try {
+        this.houseModel = gltf.scene;
+        this.houseModel.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            if (child.material) {
+              if (child.material.name && child.material.name.includes('Glass')) {
+                child.material.transparent = true;
+                child.material.depthWrite = false;
+                child.castShadow = false;
+              }
+              if (child.material.emissiveIntensity > 0 || (child.material.name && (child.material.name.includes('Lamp') || child.material.name.includes('LED')))) {
+                this.emissiveMeshes.push(child);
+              }
             }
           }
-        }
-      });
-
-      this.roofGroup = this.houseModel.getObjectByName('Roof_Group');
-      this.furnitureGroup = this.houseModel.getObjectByName('Furniture_Group');
-      this.lightsGroup = this.houseModel.getObjectByName('Lights_Group');
-
-      this.scene.add(this.houseModel);
-      this.setFurnished(this.isFurnished, true);
-
-      // Aquece shaders + texturas na GPU ANTES de declarar pronto (elimina o congelamento no último frame!)
-      this._emitLoadProgress({
-        pct: 95,
-        stage: 'Preparando gráficos 3D...',
-        isReady: false,
-        error: null
-      });
-
-      this._runWhenNotDeferred(() => {
-        // Garante que o navegador pinte "95% • Preparando gráficos 3D..." antes da compilação WebGL
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            try {
-              if (this.roofGroup) this.roofGroup.visible = true;
-              if (this.furnitureGroup) this.furnitureGroup.visible = true;
-              this.renderer.compile(this.scene, this.camera);
-
-              // Posiciona na planta aberta inicial e renderiza 1 frame de aquecimento fora da tela
-              this.goToRoom('dollhouse', true);
-              this.renderer.render(this.scene, this.camera);
-            } catch (compileErr) {
-              console.warn('[3D Explorer] Aviso no aquecimento GPU:', compileErr);
-            }
-
-            this.isLoaded = true;
-            if (this._pendingCinematicStart) {
-              this._pendingCinematicStart = false;
-              this.startCinematicTour();
-            } else {
-              this._syncTourPillUI();
-            }
-
-            this._emitLoadProgress({
-              pct: 100,
-              stage: 'Maquete 3D pronta!',
-              isReady: true,
-              error: null
-            });
-
-            if (this.loaderEl) {
-              setTimeout(() => this.loaderEl.classList.remove('is-active'), 280);
-            }
-
-            const pending = this._readyResolvers.splice(0);
-            pending.forEach((p) => p.resolve());
-
-            dracoLoader.dispose();
-            console.log('%c[3D Explorer v3.7] Casa Auriflama carregada e aquecida na GPU!', 'color: #10b981; font-weight: bold;');
-          }, 45);
         });
-      });
+
+        this.roofGroup = this.houseModel.getObjectByName('Roof_Group');
+        this.furnitureGroup = this.houseModel.getObjectByName('Furniture_Group');
+        this.lightsGroup = this.houseModel.getObjectByName('Lights_Group');
+
+        this.scene.add(this.houseModel);
+        this.setFurnished(this.isFurnished, true);
+
+        // Fase 4 (78% -> 94%): Upload progressivo de texturas em lotes por frame (zero travamento!)
+        this._emitLoadProgress({
+          pct: 78,
+          stage: 'Carregando texturas e materiais...',
+          isReady: false,
+          error: null
+        });
+        await this._nextPaint();
+        await this._uploadTexturesInBatches(this.houseModel);
+
+        // Fase 5 (95% -> 99%): Compilação assíncrona de shaders + 1 frame de aquecimento
+        this._emitLoadProgress({
+          pct: 95,
+          stage: 'Preparando luzes e gráficos 3D...',
+          isReady: false,
+          error: null
+        });
+        await this._nextPaint(35);
+
+        try {
+          if (this.roofGroup) this.roofGroup.visible = true;
+          if (this.furnitureGroup) this.furnitureGroup.visible = true;
+          if (typeof this.renderer.compileAsync === 'function') {
+            await this.renderer.compileAsync(this.scene, this.camera);
+          } else {
+            this.renderer.compile(this.scene, this.camera);
+          }
+          this._emitLoadProgress({
+            pct: 98,
+            stage: 'Finalizando Maquete 3D...',
+            isReady: false,
+            error: null
+          });
+          await this._nextPaint();
+
+          // Posiciona na planta aberta inicial e renderiza 1 frame de aquecimento fora da tela
+          this.goToRoom('dollhouse', true);
+          this.renderer.render(this.scene, this.camera);
+        } catch (compileErr) {
+          console.warn('[3D Explorer] Aviso no aquecimento GPU:', compileErr);
+        }
+
+        this.isLoaded = true;
+        if (this._pendingCinematicStart) {
+          this._pendingCinematicStart = false;
+          this.startCinematicTour();
+        } else {
+          this._syncTourPillUI();
+        }
+
+        this._emitLoadProgress({
+          pct: 100,
+          stage: 'Maquete 3D pronta!',
+          isReady: true,
+          error: null
+        });
+
+        if (this.loaderEl) {
+          setTimeout(() => this.loaderEl.classList.remove('is-active'), 260);
+        }
+
+        const pending = this._readyResolvers.splice(0);
+        pending.forEach((p) => p.resolve());
+
+        dracoLoader.dispose();
+        console.log('%c[3D Explorer v3.8] Casa Auriflama carregada com texturas em lotes + shaders compilados!', 'color: #10b981; font-weight: bold;');
+      } catch (err) {
+        onModelError(err);
+      }
     };
 
     const onModelError = (err) => {
@@ -505,20 +587,15 @@ export class House3DExplorer {
     };
 
     this.prefetchModelBytes()
-      .then((arrayBuffer) => {
+      .then(async (arrayBuffer) => {
         this._emitLoadProgress({
-          pct: Math.max(this.loadProgress.pct, 90),
-          stage: 'Montando modelo 3D...',
+          pct: Math.max(this.loadProgress.pct, 66),
+          stage: 'Montando estrutura e móveis 3D...',
           isReady: false,
           error: null
         });
-
-        this._runWhenNotDeferred(() => {
-          // Deixa o navegador pintar o estado "90% • Montando modelo 3D..." antes do parse
-          requestAnimationFrame(() => {
-            loader.parse(arrayBuffer, '', onModelParsed, onModelError);
-          });
-        });
+        await this._nextPaint(30);
+        loader.parse(arrayBuffer, '', onModelParsed, onModelError);
       })
       .catch(() => {
         // Fallback direto via GLTFLoader.load caso fetch/stream não esteja disponível
@@ -528,7 +605,7 @@ export class House3DExplorer {
           (xhr) => {
             const total = xhr.total > 100000 ? xhr.total : this.MODEL_FALLBACK_BYTES;
             const effectiveTotal = Math.max(total, xhr.loaded || 0);
-            const pct = Math.min(95, Math.max(2, Math.round(((xhr.loaded || 0) / effectiveTotal) * 95)));
+            const pct = Math.min(60, Math.max(2, Math.round(((xhr.loaded || 0) / effectiveTotal) * 60)));
             this._emitLoadProgress({
               pct,
               loadedMB: +((xhr.loaded || 0) / (1024 * 1024)).toFixed(1),
