@@ -1,0 +1,72 @@
+{
+  "voice": "pt-br-storyteller-11",
+  "model": "gemini-3.8-flash-tts",
+  "clips": {
+    "01_abertura_planta": {
+      "src": "assets/audio/narration/01_abertura_planta.mp3",
+      "duration_s": 10.5
+    },
+    "02_varanda_jardim": {
+      "src": "assets/audio/narration/02_varanda_jardim.mp3",
+      "duration_s": 9.37
+    },
+    "03_fachada_noite": {
+      "src": "assets/audio/narration/03_fachada_noite.mp3",
+      "duration_s": 9.83
+    },
+    "04_planta_geral": {
+      "src": "assets/audio/narration/04_planta_geral.mp3",
+      "duration_s": 10.38
+    },
+    "05_varanda": {
+      "src": "assets/audio/narration/05_varanda.mp3",
+      "duration_s": 12.1
+    },
+    "06_salas": {
+      "src": "assets/audio/narration/06_salas.mp3",
+      "duration_s": 18.16
+    },
+    "07_copa": {
+      "src": "assets/audio/narration/07_copa.mp3",
+      "duration_s": 11.16
+    },
+    "08_cozinha": {
+      "src": "assets/audio/narration/08_cozinha.mp3",
+      "duration_s": 13.88
+    },
+    "09_dorm1": {
+      "src": "assets/audio/narration/09_dorm1.mp3",
+      "duration_s": 11.31
+    },
+    "10_banh_social": {
+      "src": "assets/audio/narration/10_banh_social.mp3",
+      "duration_s": 12.84
+    },
+    "11_dorm2": {
+      "src": "assets/audio/narration/11_dorm2.mp3",
+      "duration_s": 10.75
+    },
+    "12_suite": {
+      "src": "assets/audio/narration/12_suite.mp3",
+      "duration_s": 11.68
+    },
+    "13_closet": {
+      "src": "assets/audio/narration/13_closet.mp3",
+      "duration_s": 9.88
+    },
+    "14_banh_suite": {
+      "src": "assets/audio/narration/14_banh_suite.mp3",
+      "duration_s": 13.41
+    },
+    "15_edicula_horta": {
+      "src": "assets/audio/narration/15_edicula_horta.mp3",
+      "duration_s": 11.92
+    },
+    "16_encerramento": {
+      "src": "assets/audio/narration/16_encerramento.mp3",
+      "duration_s": 15.09
+    }
+  },
+  "total_duration_s": 192.26,
+  "total_kb": 2265.5
+}

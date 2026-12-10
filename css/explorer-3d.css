@@ -1,0 +1,686 @@
+/**
+ * ============================================================================
+ * EXPLORADOR 3D INTERATIVO — APPLE iOS LIQUID GLASS & MINIMALISMO (v7.0)
+ * ============================================================================
+ */
+
+#state-explorer-3d {
+  z-index: 6;
+  background-color: #0c1018;
+  overflow: hidden;
+}
+
+#explorer-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#explorer-3d-canvas:active {
+  cursor: grabbing;
+}
+
+/* Vinheta ultra-sutil nas bordas inferiores para legibilidade sem escurecer o ambiente 3D */
+.explorer-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to bottom var(--in-oklab),
+      rgba(0, 0, 0, 0.24) 0%,
+      rgba(0, 0, 0, 0) 14%,
+      rgba(0, 0, 0, 0) 80%,
+      rgba(0, 0, 0, 0.44) 100%
+    );
+  z-index: 4;
+}
+
+/* ============================================================================
+ * MENU LATERAL DIREITO COM MINIATURAS (LIQUID GLASS COMPACTO)
+ * ============================================================================ */
+.explorer-room-rail-wrapper {
+  position: absolute;
+  top: 84px;
+  right: 22px;
+  bottom: 92px;
+  width: 132px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+}
+
+.rail-header-label {
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.72);
+  text-align: center;
+  margin-bottom: 8px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.explorer-room-rail {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  border-radius: 22px;
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  overflow-y: auto;
+  scrollbar-width: none;
+  box-shadow: var(--lg-shadow-floating);
+}
+
+.explorer-room-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-room-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.rail-room-card:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.34);
+  transform: translateY(-1px);
+}
+
+.rail-room-card.is-active {
+  background: var(--lg-active-bg);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--lg-shadow-active);
+}
+
+.rail-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #141822;
+}
+
+.rail-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.rail-room-card:hover .rail-thumb-wrap img {
+  transform: scale(1.06);
+}
+
+.rail-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(17, 19, 24, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+  font-size: 0.60rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.rail-room-label {
+  font-size: 0.70rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  padding-bottom: 2px;
+}
+
+.rail-room-card.is-active .rail-room-label {
+  color: #111318;
+  font-weight: 600;
+}
+
+/* ============================================================================
+ * LEGENDA EDITORIAL MINIMALISTA (CANTO INFERIOR ESQUERDO)
+ * ============================================================================ */
+.explorer-room-caption {
+  position: absolute;
+  bottom: 88px;
+  left: 28px;
+  max-width: 380px;
+  z-index: 18;
+  pointer-events: none;
+}
+
+.explorer-room-dims {
+  display: inline-block;
+  font-size: 0.70rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+  margin-bottom: 4px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+}
+
+.explorer-room-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 2.9vw, 2.45rem);
+  font-weight: 500;
+  line-height: 1.06;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.52);
+  margin-bottom: 4px;
+}
+
+.explorer-room-subtitle {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.84);
+  line-height: 1.4;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+}
+
+/* ============================================================================
+ * DOCK FLUTUANTE LIQUID GLASS (INFERIOR CENTRAL)
+ * ============================================================================ */
+.explorer-control-dock {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  border-radius: var(--radius-full);
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  box-shadow: var(--lg-shadow-floating);
+  max-width: calc(100vw - 24px);
+}
+
+.dock-btn {
+  min-height: 40px;
+  padding: 7px 15px;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.90);
+  font-family: var(--font-sans);
+  font-size: 0.80rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, scale 0.15s ease;
+}
+
+.dock-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.dock-btn.is-active {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.dock-btn-video {
+  background: var(--lg-active-bg);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: var(--lg-active-color);
+  font-weight: 600;
+  box-shadow: var(--lg-shadow-active);
+}
+
+.dock-btn-video:hover {
+  background: var(--lg-active-bg-hover);
+  color: var(--lg-active-color);
+  transform: translateY(-1px);
+}
+
+.dock-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.20);
+  margin: 0 2px;
+}
+
+/* ============================================================================
+ * PINS 3D PROJETADOS SOBRE A CENA (LIQUID GLASS PURO)
+ * ============================================================================ */
+.explorer-3d-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  overflow: hidden;
+}
+
+.scene-3d-pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+  border: var(--lg-border);
+  background: var(--lg-bg-tinted);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  border-radius: var(--radius-full);
+  padding: 6px 13px 6px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  backdrop-filter: var(--lg-backdrop-soft);
+  -webkit-backdrop-filter: var(--lg-backdrop-soft);
+  box-shadow: var(--lg-shadow);
+  transition: opacity 0.22s ease, background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+  will-change: left, top;
+}
+
+.scene-3d-pin:active {
+  filter: brightness(0.92);
+}
+
+.scene-3d-pin:hover {
+  background: var(--lg-active-bg);
+  border-color: #ffffff;
+  color: #111318;
+}
+
+.pin-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  flex-shrink: 0;
+}
+
+.scene-3d-pin:hover .pin-dot {
+  background: #111318;
+}
+
+.is-portal-pin {
+  padding: 5px 13px 5px 6px;
+}
+
+.portal-ring {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+
+.is-portal-pin:hover .portal-ring {
+  background: #111318;
+  border-color: #111318;
+  color: #ffffff;
+}
+
+/* ============================================================================
+ * TOAST DE FEEDBACK & PRELOADER 3D (LIQUID GLASS)
+ * ============================================================================ */
+.explorer-toast {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  padding: 9px 18px;
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  border-radius: var(--radius-full);
+  color: #ffffff;
+  font-size: 0.80rem;
+  font-weight: 500;
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  box-shadow: var(--lg-shadow);
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.explorer-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Pílula discreta da Apresentação Automática Cinematográfica (recolhe para ícones ao pausar) */
+.explorer-autotour-pill {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 13px;
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  border-radius: var(--radius-full);
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  box-shadow: var(--lg-shadow);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.78rem;
+  font-weight: 500;
+  z-index: 28;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease, padding 0.25s ease, gap 0.25s ease;
+  white-space: nowrap;
+}
+
+.explorer-autotour-pill.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Quando pausada/inativa, reduz-se a um pill minimalista de ícones (Play / Reiniciar) */
+.explorer-autotour-pill.is-collapsed {
+  padding: 5px;
+  gap: 5px;
+}
+
+.explorer-autotour-pill.is-collapsed .autotour-dot,
+.explorer-autotour-pill.is-collapsed .autotour-label,
+.explorer-autotour-pill.is-collapsed .autotour-audio-btn {
+  display: none;
+}
+
+.autotour-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  flex-shrink: 0;
+  animation: autotour-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes autotour-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.45; transform: scale(0.85); }
+}
+
+.autotour-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.16s ease;
+}
+
+.autotour-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.autotour-play-btn {
+  background: var(--lg-active-bg);
+  color: var(--lg-active-color);
+  box-shadow: var(--lg-shadow-active);
+}
+
+.autotour-play-btn:hover {
+  background: var(--lg-active-bg-hover);
+  color: var(--lg-active-color);
+}
+
+.autotour-play-btn .icon-tour-pause {
+  display: none;
+}
+
+.autotour-play-btn .icon-tour-play {
+  display: block;
+  transform: translateX(1px);
+}
+
+.autotour-play-btn.is-playing {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.autotour-play-btn.is-playing:hover {
+  background: var(--lg-active-bg);
+  color: var(--lg-active-color);
+}
+
+.autotour-play-btn.is-playing .icon-tour-pause {
+  display: block;
+}
+
+.autotour-play-btn.is-playing .icon-tour-play {
+  display: none;
+}
+
+.autotour-audio-btn .icon-sound-off {
+  display: none;
+}
+
+.autotour-audio-btn.is-muted {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.autotour-audio-btn.is-muted .icon-sound-on {
+  display: none;
+}
+
+.autotour-audio-btn.is-muted .icon-sound-off {
+  display: block;
+}
+
+.explorer-3d-loader {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, #161a24 0%, #090b10 100%);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.55s ease, visibility 0.55s ease;
+}
+
+.explorer-3d-loader.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.loader-3d-title {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+.loader-3d-bar-track {
+  width: min(280px, 72vw);
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.loader-3d-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: #ffffff;
+  transition: width 0.2s ease;
+}
+
+.loader-3d-sub {
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+/* ============================================================================
+ * RESPONSIVIDADE MOBILE
+ * ============================================================================ */
+@media (max-width: 768px) {
+  .explorer-autotour-pill {
+    top: calc(108px + env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 20px);
+    gap: 6px;
+    padding: 4px 5px 4px 11px;
+    font-size: 0.72rem;
+  }
+
+  .explorer-autotour-pill.is-collapsed {
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .explorer-toast {
+    top: calc(154px + env(safe-area-inset-top, 0px));
+    font-size: 0.74rem;
+    padding: 7px 14px;
+  }
+
+  #explorer-autotour-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 44vw;
+  }
+
+  .autotour-icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .explorer-room-rail-wrapper {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: 70px;
+    width: auto;
+    height: auto;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  /* Durante a apresentação automática no mobile, recolhe a faixa de miniaturas
+     para maximizar a área útil 3D na tela vertical do celular */
+  #state-explorer-3d.is-autotour-active .explorer-room-rail-wrapper {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px);
+  }
+
+  #state-explorer-3d.is-autotour-active .explorer-room-caption {
+    bottom: 66px;
+  }
+
+  .rail-header-label {
+    display: none;
+  }
+
+  .explorer-room-rail {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 6px;
+    gap: 6px;
+    border-radius: 18px;
+  }
+
+  .rail-room-card {
+    width: 86px;
+    padding: 4px;
+  }
+
+  .rail-room-label {
+    font-size: 0.64rem;
+  }
+
+  .explorer-room-caption {
+    bottom: 158px;
+    left: 14px;
+    right: 14px;
+    transition: bottom 0.35s ease;
+  }
+
+  .explorer-room-title {
+    font-size: 1.42rem;
+  }
+
+  .explorer-room-subtitle {
+    display: none;
+  }
+
+  .explorer-control-dock {
+    bottom: 12px;
+    padding: 4px;
+    gap: 4px;
+    overflow-x: auto;
+  }
+
+  .dock-btn {
+    padding: 6px 11px;
+    font-size: 0.72rem;
+    min-height: 38px;
+    gap: 5px;
+  }
+
+  .dock-divider {
+    display: none;
+  }
+}

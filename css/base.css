@@ -1,0 +1,145 @@
+/**
+ * ============================================================================
+ * BASE & LAYOUT - CASA AURIFLAMA
+ * Reset moderno, Estrutura da SPA e Mecânica de Transição de Estados
+ * ============================================================================
+ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+/* ============================================================================
+ * CONTÊINER PRINCIPAL DA SPA
+ * ============================================================================ */
+.app-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh; /* Garante viewport perfeito em mobile sem corte de barras de navegação */
+  overflow: hidden;
+  background-color: var(--color-bg);
+}
+
+/* ============================================================================
+ * GERENCIADOR VISUAL DE ESTADOS (STATE 1, 2, 3)
+ * Transições fluidas de no mínimo 0.5s ease-in-out
+ * ============================================================================ */
+.app-state {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(1.02);
+  transition: opacity var(--transition-cinematic),
+              visibility var(--transition-cinematic),
+              transform var(--transition-cinematic);
+  will-change: opacity, transform;
+}
+
+.app-state.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+/* Mantém a mescla 360° (5º print) -> Maquete 3D (6º print) travada pixel a pixel sem salto de escala */
+#state-hero,
+#state-explorer-3d {
+  transform: none;
+  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ============================================================================
+ * COMPONENTES DE VIDRO (APPLE iOS LIQUID GLASS)
+ * ============================================================================ */
+.glass-panel {
+  background: var(--lg-bg-tinted);
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  border: var(--lg-border);
+  box-shadow: var(--lg-shadow);
+  border-radius: var(--radius-md);
+}
+
+.btn-luxury {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--touch-target-min);
+  padding: 12px 26px;
+  font-family: var(--font-sans);
+  font-size: 0.90rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  border-radius: var(--radius-full);
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  box-shadow: var(--lg-shadow);
+}
+
+.btn-luxury:hover {
+  background: var(--lg-bg-hover);
+  border-color: rgba(255, 255, 255, 0.44);
+  transform: translateY(-1px);
+}
+
+.btn-luxury:active {
+  transform: translateY(0);
+}
+
+/* Indicador de carregamento minimalista */
+.loader-spinner {
+  width: 36px;
+  height: 36px;
+  border: 2.5px solid rgba(255, 255, 255, 0.16);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.85s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Utilidades */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Residência Auriflama (Chácara Arara Azul) — 1.201 m² de terreno de esquina, 301,45 m² construídos. Faça o tour interativo em 360°, Maquete 3D narrada e vídeos reais.">
+  <title>Residência Auriflama • Tour 360° &amp; Maquete 3D</title>
+
+  <!-- Preview rico ao compartilhar o link no WhatsApp / Redes Sociais -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="https://gov-br-edu.github.io/Residencia-Auriflama/">
+  <meta property="og:title" content="Residência Auriflama • Tour Virtual 3D &amp; 360°">
+  <meta property="og:description" content="Terreno de esquina com 1.201 m², 301,45 m² construídos, 3 dormitórios (1 suíte com closet) e amplo jardim arborizado. Visite em 3D agora!">
+  <meta property="og:image" content="https://gov-br-edu.github.io/Residencia-Auriflama/assets/images/og_preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://gov-br-edu.github.io/Residencia-Auriflama/assets/images/og_preview.jpg">
+  <meta name="theme-color" content="#0d1117">
+
+  <!-- Favicon minimalista -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111318'/%3E%3Cpath d='M14 31L32 16l18 15v18a2 2 0 0 1-2 2H37V38H27v13H16a2 2 0 0 1-2-2V31z' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <!-- Google Fonts: Cormorant Garamond (Editorial Luxo) + Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Folhas de Estilo Modulares -->
+  <link rel="stylesheet" href="css/variables.css?v=9.6">
+  <link rel="stylesheet" href="css/base.css?v=9.6">
+  <link rel="stylesheet" href="css/hero-360.css?v=9.6">
+  <link rel="stylesheet" href="css/explorer-3d.css?v=9.6">
+  <link rel="stylesheet" href="css/facade-hub.css?v=9.6">
+  <link rel="stylesheet" href="css/video-player.css?v=9.6">
+  <link rel="stylesheet" href="css/guided-tour.css?v=9.6">
+
+  <!-- Import Map Three.js ES Module + Addons (OrbitControls, GLTFLoader, DRACOLoader, RoomEnvironment) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- ======================================================================
+       BARRA GLOBAL DA VISITA GUIADA (3 ETAPAS MINIMALISTAS — LIQUID GLASS)
+       ====================================================================== -->
+  <header class="guided-top-bar" id="guided-top-bar">
+    <div class="guided-brand">
+      <div class="guided-brand-text">
+        <h1 class="guided-brand-title">Residência Auriflama</h1>
+        <span class="guided-brand-meta">1.201 m² Terreno • 301,45 m² Construídos</span>
+      </div>
+      <div class="guided-quick-actions guided-quick-mobile">
+        <a
+          class="btn-maps-cta"
+          href="https://maps.app.goo.gl/hoipB6fCeaiKCCPQ8?g_st=awb"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Abrir localização da casa no Google Maps"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span>Maps</span>
+        </a>
+        <a
+          class="btn-whatsapp-cta"
+          href="https://wa.me/5534997223950?text=Ol%C3%A1!%20Vi%20o%20tour%20virtual%20da%20Resid%C3%AAncia%20Auriflama%20e%20gostaria%20de%20mais%20informa%C3%A7%C3%B5es."
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Falar com o proprietário no WhatsApp"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.88 11.88 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98.99-3.64-.24-.37a9.84 9.84 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.87-9.89 9.87zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+          </svg>
+          <span>WhatsApp</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="guided-header-right">
+      <nav class="guided-stepper" id="guided-stepper" aria-label="Etapas da visita">
+        <button type="button" class="guided-step-btn is-active" id="step-btn-aerial" data-step="aerial" aria-current="step">
+          <span class="guided-step-num">1</span>
+          <span>Vista Aérea</span>
+        </button>
+        <button type="button" class="guided-step-btn" id="step-btn-3d" data-step="3d">
+          <span class="guided-step-num">2</span>
+          <span>Maquete 3D</span>
+        </button>
+        <button type="button" class="guided-step-btn" id="step-btn-videos" data-step="videos">
+          <span class="guided-step-num">3</span>
+          <span>Vídeos &amp; Drone</span>
+        </button>
+      </nav>
+
+      <div class="guided-quick-actions guided-quick-desktop">
+        <a
+          class="btn-maps-cta"
+          href="https://maps.app.goo.gl/hoipB6fCeaiKCCPQ8?g_st=awb"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Abrir localização da casa no Google Maps"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span>Maps</span>
+        </a>
+        <a
+          class="btn-whatsapp-cta"
+          href="https://wa.me/5534997223950?text=Ol%C3%A1!%20Vi%20o%20tour%20virtual%20da%20Resid%C3%AAncia%20Auriflama%20e%20gostaria%20de%20mais%20informa%C3%A7%C3%B5es."
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Falar com o proprietário no WhatsApp"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.88 11.88 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98.99-3.64-.24-.37a9.84 9.84 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.87-9.89 9.87zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+          </svg>
+          <span>WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-container" id="app">
+
+    <!-- ====================================================================
+         ETAPA 1: ABERTURA 360° AÉREA (COM MERGULHO CINEMATOGRÁFICO PARA O 3D)
+         ==================================================================== -->
+    <section id="state-hero" class="app-state" aria-label="Vista Aérea 360 graus">
+      <div id="webgl-canvas-container"></div>
+      <div class="hero-vignette"></div>
+
+      <!-- Cartão Guiado Compacto (Liquid Glass) -->
+      <div class="guided-hero-card" id="guided-hero-card" role="region" aria-live="polite" aria-label="Guia da visita">
+        <span class="guided-step-kicker" id="guided-hero-kicker">Etapa 1 de 3 • Vista Aérea 360°</span>
+        <p class="guided-hero-desc" id="guided-hero-desc">
+          Terreno de esquina com 1.201 m² e jardim arborizado.
+        </p>
+
+        <div class="guided-hero-actions">
+          <button type="button" class="btn-guided-next" id="btn-hero-next">
+            <span id="btn-hero-next-label">Começar Visita</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-preloader" id="hero-preloader">
+        <div class="loader-spinner"></div>
+        <span class="hero-preloader-text">Preparando Visita...</span>
+      </div>
+    </section>
+
+
+    <!-- ====================================================================
+         SUB-VISÃO INTEGRADA À ETAPA 4: FACHADA & PONTOS DE DRONE
+         ==================================================================== -->
+    <section id="state-facade" class="app-state" aria-label="Fachada e Pontos de Drone">
+      <div class="facade-container">
+        <img id="facade-image" class="facade-image" alt="Fachada frontal da Residência Auriflama com arcos e jardim" />
+      </div>
+
+      <div class="facade-overlay"></div>
+
+      <div class="facade-header">
+        <button type="button" class="btn-calibration-mode" id="btn-calibration-mode" title="Arraste os botões para reposicionar na tela">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="2" x2="12" y2="6"></line>
+            <line x1="12" y1="18" x2="12" y2="22"></line>
+            <line x1="2" y1="12" x2="6" y2="12"></line>
+            <line x1="18" y1="12" x2="22" y2="12"></line>
+          </svg>
+          <span>Modo Ajuste: OFF</span>
+        </button>
+
+        <div class="facade-property-meta">
+          <div class="meta-pill">Terreno <strong>1.201 m²</strong></div>
+          <div class="meta-pill">Construída <strong>301,45 m²</strong></div>
+          <div class="meta-pill">Jardim <strong>913,90 m²</strong></div>
+        </div>
+      </div>
+
+      <div class="hotspots-layer" id="hotspots-layer"></div>
+
+      <!-- Barra Minimalista Integrada à Etapa 4 (Vídeos & Drone) -->
+      <div class="guided-facade-bar">
+        <div class="guided-facade-copy">
+          <span class="guided-facade-title">Fachada &amp; Pontos de Drone</span>
+          <span class="guided-facade-sub">Toque nos pontos na foto para abrir cada voo de drone ou a maquete 3D.</span>
+        </div>
+        <div class="guided-facade-actions">
+          <button type="button" class="btn-guided-prev" id="btn-facade-prev">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Maquete 3D</span>
+          </button>
+          <button type="button" class="btn-guided-next" id="btn-facade-next">
+            <span>Ver Vídeos &amp; Drone</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="calibration-hud-banner" id="calibration-hud-banner">
+        <span>Modo Ajuste Ativo: Arraste os botões na tela para a posição desejada</span>
+        <button type="button" class="btn-copy-coords" id="btn-copy-coords">Copiar Coordenadas</button>
+      </div>
+    </section>
+
+
+    <!-- ====================================================================
+         ETAPA 4: MAQUETE 3D INTERATIVA (PLANTA DOLLHOUSE + TOUR INTERIOR)
+         ==================================================================== -->
+    <section id="state-explorer-3d" class="app-state" aria-label="Maquete 3D Interativa">
+      <div id="explorer-3d-canvas"></div>
+      <div class="explorer-vignette"></div>
+
+      <!-- Camada de Pins 3D Projetados -->
+      <div class="explorer-3d-pins" id="explorer-3d-pins"></div>
+
+      <!-- Toast de Feedback Instantâneo -->
+      <div class="explorer-toast" id="explorer-toast" role="status" aria-live="polite"></div>
+
+      <!-- Pílula discreta da Apresentação Automática (recolhe para Play/Reiniciar ao pausar) -->
+      <div class="explorer-autotour-pill" id="explorer-autotour-pill" role="status" aria-live="polite">
+        <span class="autotour-dot" aria-hidden="true"></span>
+        <span class="autotour-label" id="explorer-autotour-label">Apresentação automática</span>
+
+        <button type="button" class="autotour-icon-btn autotour-audio-btn" id="btn-3d-toggle-audio" aria-pressed="true" aria-label="Silenciar narração e sons" title="Silenciar áudio">
+          <svg class="icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg class="icon-sound-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button type="button" class="autotour-icon-btn autotour-play-btn" id="btn-3d-tour-playpause" aria-label="Pausar apresentação" title="Pausar apresentação">
+          <svg class="icon-tour-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <svg class="icon-tour-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </button>
+
+        <button type="button" class="autotour-icon-btn autotour-restart-btn" id="btn-3d-tour-restart" aria-label="Recomeçar apresentação do zero" title="Recomeçar do zero">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <polyline points="3 3 3 8 8 8"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Menu Lateral Direito com Miniaturas dos Cômodos -->
+      <aside class="explorer-room-rail-wrapper" aria-label="Escolher ambiente da casa">
+        <div class="rail-header-label">Cômodos</div>
+        <div class="explorer-room-rail" id="explorer-room-rail"></div>
+      </aside>
+
+      <!-- Legenda Editorial do Ambiente Atual -->
+      <div class="explorer-room-caption">
+        <span class="explorer-room-dims" id="explorer-room-dims">301,45 m² Construídos • 1.201 m² Terreno</span>
+        <h2 class="explorer-room-title" id="explorer-room-title">Planta Baixa Interativa 3D</h2>
+        <p class="explorer-room-subtitle" id="explorer-room-subtitle">Clique nos botões abaixo para passear por cada cômodo ou ver o vídeo real</p>
+      </div>
+
+      <!-- Dock Minimalista & Enxuto (Liquid Glass) -->
+      <div class="explorer-control-dock" role="toolbar" aria-label="Controles da Maquete 3D">
+        <button type="button" class="dock-btn is-active" id="btn-3d-dollhouse">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="9" y1="21" x2="9" y2="9"></line>
+          </svg>
+          <span class="dock-label">Ver por Dentro</span>
+        </button>
+
+        <div class="dock-divider"></div>
+
+        <button type="button" class="dock-btn is-active" id="btn-3d-furnished" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"></path>
+            <path d="M2 11h20v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"></path>
+            <path d="M6 19v2M18 19v2"></path>
+          </svg>
+          <span class="dock-label">Com Móveis</span>
+        </button>
+
+        <button type="button" class="dock-btn" id="btn-3d-lighting" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <span class="dock-label">Dia</span>
+        </button>
+      </div>
+
+      <!-- Botão Guiado para Etapa 4 (Desktop) -->
+      <button type="button" class="btn-guided-next explorer-next-chapter-btn" id="btn-3d-next-chapter">
+        <span>Vídeos &amp; Drone</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+
+      <!-- Preloader Cinematográfico do Modelo 3D GLB -->
+      <div class="explorer-3d-loader" id="explorer-3d-loader">
+        <span class="loader-3d-title">Residência Auriflama</span>
+        <div class="loader-3d-bar-track">
+          <div class="loader-3d-bar-fill" id="loader-3d-progress"></div>
+        </div>
+        <span class="loader-3d-sub">Montando Maquete 3D Interativa • <strong id="loader-3d-percent">0%</strong></span>
+      </div>
+    </section>
+
+
+    <!-- ====================================================================
+         ETAPA 5: PLAYER DE VÍDEO PROFISSIONAL & TOUR CONTÍNUO DOS CÔMODOS
+         ==================================================================== -->
+    <section id="state-video" class="app-state" aria-label="Player de Vídeo dos Ambientes">
+      <div class="video-cinema-wrapper" id="video-cinema-wrapper"></div>
+
+      <!-- Feedback visual central ao clicar/pausar/avançar/velocidade -->
+      <div class="video-center-feedback" id="video-center-feedback" aria-hidden="true"></div>
+
+      <!-- Banner "A seguir..." no fim de cada vídeo -->
+      <div class="video-upnext-banner" id="video-upnext-banner" role="status" aria-live="polite">
+        <span class="video-upnext-label" id="video-upnext-label">A seguir: Próximo ambiente</span>
+        <button type="button" class="upnext-btn-primary" id="video-upnext-now">Ver agora</button>
+        <button type="button" class="upnext-btn-cancel" id="video-upnext-cancel">Cancelar</button>
+      </div>
+
+      <div class="video-buffering-overlay" id="video-buffering-overlay">
+        <div class="loader-spinner"></div>
+        <span class="buffering-label">Carregando Vídeo em Alta Definição...</span>
+      </div>
+
+      <div class="video-top-bar">
+        <div class="video-top-left-group">
+          <button type="button" class="btn-return-facade" id="btn-return-facade">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span id="btn-return-video-label">Voltar</span>
+          </button>
+
+          <a
+            class="btn-maps-cta"
+            href="https://maps.app.goo.gl/hoipB6fCeaiKCCPQ8?g_st=awb"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Abrir localização da casa no Google Maps"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span>Maps</span>
+          </a>
+
+          <a
+            class="btn-whatsapp-cta"
+            href="https://wa.me/5534997223950?text=Ol%C3%A1!%20Vi%20o%20tour%20virtual%20da%20Resid%C3%AAncia%20Auriflama%20e%20gostaria%20de%20mais%20informa%C3%A7%C3%B5es."
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Falar com o proprietário no WhatsApp"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.88 11.88 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.04-1.38l-.36-.21-3.73.98.99-3.64-.24-.37a9.84 9.84 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 7c0 5.45-4.44 9.87-9.89 9.87zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+            </svg>
+            <span>WhatsApp</span>
+          </a>
+        </div>
+
+        <div class="video-meta-info">
+          <div class="video-meta-badges">
+            <span class="video-playlist-counter" id="video-playlist-counter">Vídeo 1 de 10</span>
+            <span class="video-current-category" id="video-current-category">Vídeo Real</span>
+          </div>
+          <h2 class="video-current-title" id="video-current-title">Tour pelos Ambientes</h2>
+        </div>
+      </div>
+
+      <div class="video-bottom-controls">
+        <!-- Playlist Horizontal Deslizável com Todos os Ambientes -->
+        <nav class="video-playlist-rail" id="video-playlist-rail" aria-label="Escolher vídeo do ambiente"></nav>
+
+        <!-- Slider Nativo de Progresso (<input type="range">) -->
+        <div class="video-slider-wrap">
+          <label for="video-seek-slider" class="visually-hidden">Linha do tempo do vídeo</label>
+          <input
+            type="range"
+            id="video-seek-slider"
+            class="video-seek-slider"
+            min="0"
+            max="100"
+            step="0.05"
+            value="0"
+            aria-valuetext="00:00 de 00:00"
+          />
+        </div>
+
+        <div class="video-actions-row">
+          <div class="video-left-actions">
+            <button type="button" class="player-icon-btn" id="player-rewind-btn" aria-label="Voltar 5 segundos">
+              <span>-5s</span>
+            </button>
+
+            <button type="button" class="player-icon-btn player-play-primary" id="player-play-btn" aria-label="Pausar vídeo">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16"></rect>
+                <rect x="14" y="4" width="4" height="16"></rect>
+              </svg>
+            </button>
+
+            <button type="button" class="player-icon-btn" id="player-forward-btn" aria-label="Avançar 5 segundos">
+              <span>+5s</span>
+            </button>
+
+            <span class="video-time-display" id="video-time-display">00:00 / 00:00</span>
+
+            <button type="button" class="player-icon-btn is-active" id="player-speed-btn" aria-label="Velocidade de reprodução">
+              1.5x
+            </button>
+          </div>
+
+          <div class="video-right-actions">
+            <button type="button" class="player-icon-btn player-nav-room-btn" id="player-prev-video" aria-label="Ambiente anterior">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Anterior</span>
+            </button>
+
+            <button type="button" class="player-icon-btn player-nav-room-btn" id="player-next-video" aria-label="Próximo ambiente">
+              <span>Próximo</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="player-icon-btn is-active" id="player-autoplay-btn" aria-pressed="true" aria-label="Avançar automaticamente para o próximo ambiente">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="17 1 21 5 17 9"></polyline>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                <polyline points="7 23 3 19 7 15"></polyline>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+              </svg>
+              <span class="player-auto-text">Auto: Ligado</span>
+            </button>
+
+            <button type="button" class="player-icon-btn" id="player-mute-btn" aria-label="Ativar som" aria-pressed="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+
+            <button type="button" class="player-icon-btn" id="player-fullscreen-btn" aria-label="Tela cheia">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Script Principal Inicializador (ES Module) -->
+  <script type="module" src="js/main.js?v=9.6"></script>
+</body>
+</html>

@@ -1,0 +1,611 @@
+/**
+ * ============================================================================
+ * EXPERIÊNCIA GUIADA MINIMALISTA — APPLE iOS LIQUID GLASS (v7.0)
+ * 4 Etapas limpas, vidro óptico translúcido, zero iluminação vazada
+ * ============================================================================
+ */
+
+/* Anel de foco acessível de alto contraste (sobrescreve outline:none legado) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.92);
+  outline-offset: 3px;
+}
+
+:where(button:not(.scene-3d-pin)):active {
+  scale: 0.97;
+}
+
+/* ============================================================================
+ * BARRA SUPERIOR GLOBAL (4 ETAPAS — LIQUID GLASS)
+ * ============================================================================ */
+.guided-top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 16px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  z-index: 42;
+  background: linear-gradient(
+    to bottom var(--in-oklab),
+    rgba(0, 0, 0, 0.34) 0%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  pointer-events: none;
+  transition: opacity 0.32s ease, transform 0.32s ease, visibility 0.32s ease;
+}
+
+.guided-top-bar.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-14px);
+  pointer-events: none;
+}
+
+.guided-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.guided-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.guided-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.guided-quick-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: auto;
+}
+
+.guided-quick-mobile {
+  display: none;
+}
+
+.guided-quick-desktop {
+  display: inline-flex;
+}
+
+/* Botão Google Maps em Apple iOS Liquid Glass */
+.btn-maps-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.80rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  box-shadow: var(--lg-shadow);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.16s ease, border-color 0.2s ease;
+}
+
+.btn-maps-cta:hover {
+  background: var(--lg-bg-hover);
+  border-color: rgba(255, 255, 255, 0.56);
+  transform: translateY(-1px);
+}
+
+/* Botão WhatsApp em Apple iOS Liquid Glass com acento verde sutil */
+.btn-whatsapp-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 6px 15px;
+  border-radius: var(--radius-full);
+  background: rgba(22, 163, 74, 0.88);
+  border: 1px solid rgba(187, 247, 208, 0.44);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.80rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  backdrop-filter: var(--lg-backdrop-soft);
+  -webkit-backdrop-filter: var(--lg-backdrop-soft);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.36),
+    0 4px 14px rgba(0, 0, 0, 0.24);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.16s ease, border-color 0.2s ease;
+}
+
+.btn-whatsapp-cta:hover {
+  background: rgba(21, 128, 61, 0.96);
+  border-color: rgba(220, 252, 231, 0.72);
+  transform: translateY(-1px);
+}
+
+.guided-brand-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2vw, 1.48rem);
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+  line-height: 1.1;
+}
+
+.guided-brand-meta {
+  font-size: 0.74rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.80);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* Stepper Liquid Glass (4 etapas compactas) */
+.guided-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  border-radius: var(--radius-full);
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  box-shadow: var(--lg-shadow);
+  pointer-events: auto;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.guided-stepper::-webkit-scrollbar {
+  display: none;
+}
+
+.guided-step-btn {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  min-height: 38px;
+  padding: 5px 14px 5px 8px;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease, scale 0.15s ease;
+}
+
+.guided-step-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.guided-step-btn.is-active {
+  background: var(--lg-active-bg);
+  color: var(--lg-active-color);
+  font-weight: 600;
+  box-shadow: var(--lg-shadow-active);
+}
+
+.guided-step-btn.is-done:not(.is-active) {
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.guided-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.74rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.guided-step-btn.is-active .guided-step-num {
+  background: rgba(17, 19, 24, 0.12);
+  color: #111318;
+}
+
+.guided-step-btn.is-done:not(.is-active) .guided-step-num {
+  background: rgba(52, 211, 153, 0.24);
+  color: #a7f3d0;
+}
+
+.guided-step-btn.is-cta-highlight:not(.is-active) {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.72);
+  color: #ffffff;
+  animation: cta-tab-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes cta-tab-pulse {
+  0%, 100% {
+    background: rgba(255, 255, 255, 0.20);
+    border-color: rgba(255, 255, 255, 0.62);
+  }
+  50% {
+    background: rgba(255, 255, 255, 0.36);
+    border-color: rgba(255, 255, 255, 0.96);
+  }
+}
+
+/* ============================================================================
+ * CARTÃO GUIADO DO HERO (ETAPAS 1 & 2 — LIQUID GLASS COMPACTO)
+ * ============================================================================ */
+.guided-hero-card {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  width: min(400px, calc(100vw - 28px));
+  padding: 13px 18px;
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  border-radius: 22px;
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  box-shadow: var(--lg-shadow-floating);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0.6s;
+}
+
+.guided-hero-card.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.guided-step-kicker {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.guided-hero-desc {
+  font-size: 0.86rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.94);
+  line-height: 1.35;
+  max-width: 340px;
+}
+
+.guided-hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+/* Botão Principal — Pílula Cristalina Branca iOS (zero halo vazado!) */
+.btn-guided-next {
+  min-height: 46px;
+  padding: 10px 24px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: var(--lg-active-bg);
+  color: var(--lg-active-color);
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: var(--lg-shadow-active);
+  transition: background-color 0.2s ease, transform 0.2s ease, scale 0.15s ease;
+}
+
+.btn-guided-next:hover {
+  background: var(--lg-active-bg-hover);
+  transform: translateY(-1px);
+}
+
+.btn-guided-prev {
+  min-height: 46px;
+  padding: 10px 18px;
+  border-radius: var(--radius-full);
+  border: var(--lg-border);
+  background: var(--lg-bg);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  backdrop-filter: var(--lg-backdrop-soft);
+  -webkit-backdrop-filter: var(--lg-backdrop-soft);
+  box-shadow: var(--lg-shadow);
+  transition: background 0.2s ease, border-color 0.2s ease, scale 0.15s ease;
+}
+
+.btn-guided-prev:hover {
+  background: var(--lg-bg-hover);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.btn-guided-ghost-link {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: var(--radius-full);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.btn-guided-ghost-link:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.guided-drag-hint {
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.56);
+  letter-spacing: 0.02em;
+}
+
+/* ============================================================================
+ * BARRA INFERIOR MINIMALISTA DA FACHADA (INTEGRADA À ETAPA 4)
+ * ============================================================================ */
+.guided-facade-bar {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, calc(100vw - 28px));
+  padding: 12px 16px 12px 22px;
+  background: var(--lg-bg-tinted);
+  border: var(--lg-border);
+  border-radius: var(--radius-full);
+  backdrop-filter: var(--lg-backdrop);
+  -webkit-backdrop-filter: var(--lg-backdrop);
+  box-shadow: var(--lg-shadow-floating);
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.guided-facade-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.guided-facade-title {
+  font-size: 0.90rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.guided-facade-sub {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.guided-facade-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Modo técnico de calibração oculto do comprador comum (?calibrar=1 ou Ctrl+Shift+C) */
+.btn-calibration-mode {
+  display: none !important;
+}
+
+.btn-calibration-mode.is-dev-visible {
+  display: inline-flex !important;
+}
+
+/* Alinhamento sob a barra global */
+#state-explorer-3d .explorer-room-rail-wrapper {
+  top: 84px;
+}
+
+#state-facade .facade-header {
+  top: 80px;
+  justify-content: flex-end;
+}
+
+/* Navegação passo a passo no Dock 3D */
+.dock-btn-step {
+  padding: 8px 12px;
+}
+
+/* Botão secundário minimalista no 3D -> Etapa 4 (Vídeos & Drone) */
+.explorer-next-chapter-btn {
+  position: absolute;
+  bottom: 22px;
+  right: 24px;
+  z-index: 26;
+  min-height: 46px;
+  padding: 10px 20px;
+  font-size: 0.86rem;
+}
+
+/* Preferência de movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Responsividade Tablet / Mobile */
+@media (max-width: 1080px) {
+  .guided-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .guided-brand {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .guided-quick-desktop {
+    display: none;
+  }
+
+  .guided-quick-mobile {
+    display: inline-flex;
+    gap: 5px;
+  }
+
+  .guided-quick-mobile .btn-maps-cta,
+  .guided-quick-mobile .btn-whatsapp-cta {
+    min-height: 31px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+
+  .guided-header-right {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .explorer-next-chapter-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .guided-brand-meta {
+    display: none;
+  }
+
+  .guided-step-btn {
+    min-height: 36px;
+    padding: 4px 11px 4px 7px;
+    font-size: 0.76rem;
+  }
+
+  .guided-hero-card {
+    bottom: 14px;
+    width: min(330px, calc(100vw - 24px));
+    padding: 10px 14px;
+    gap: 6px;
+    border-radius: 18px;
+  }
+
+  .guided-step-kicker {
+    font-size: 0.64rem;
+  }
+
+  .guided-hero-desc {
+    font-size: 0.80rem;
+    line-height: 1.3;
+  }
+
+  .btn-guided-next {
+    min-height: 40px;
+    padding: 8px 18px;
+    font-size: 0.84rem;
+    flex: 1;
+  }
+
+  .btn-guided-prev {
+    min-height: 40px;
+    padding: 8px 13px;
+    font-size: 0.80rem;
+  }
+
+  .guided-facade-bar {
+    bottom: 14px;
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: 22px;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .guided-facade-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .guided-facade-actions .btn-guided-next {
+    width: auto;
+    flex: 1;
+  }
+
+  #state-explorer-3d .explorer-room-rail-wrapper {
+    top: auto;
+  }
+}
